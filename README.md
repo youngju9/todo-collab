@@ -1,4 +1,3 @@
-
 # Todo Collab
 
 Java와 Spring Boot 기반의 할 일 관리 웹 서비스입니다.
@@ -59,7 +58,6 @@ src/
 │   │   ├── service/
 │   │   └── TodoApplication.java
 │   └── resources/
-│       ├── static/
 │       ├── templates/todos/
 │       └── application.properties
 └── test/
