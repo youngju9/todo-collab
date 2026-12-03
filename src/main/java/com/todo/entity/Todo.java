@@ -2,6 +2,7 @@ package com.todo.entity;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -46,6 +47,7 @@ public class Todo {
 
     public void toggleCompleted() {
         this.completed = !this.completed;
+        this.notifiedDay = null;
     }
 
     // 반복 일정 여부 판단
@@ -74,6 +76,25 @@ public class Todo {
 
         return lastCompletedDate != null
                 && lastCompletedDate.equals(date);
+    }
+
+    // 방치 알림 대상 여부 판단 (미완료 + 일회성)
+    public boolean isNeglectTarget() {
+        return !completed && !isRepeating();
+    }
+
+    // 마지막 수정일부터 기준 날짜까지 지난 일수
+    public long getNeglectedDays(LocalDate date) {
+        if (updatedAt == null) {
+            return 0;
+        }
+
+        return ChronoUnit.DAYS.between(updatedAt.toLocalDate(), date);
+    }
+
+    // 잠든 일정 여부 판단 (방치 15일째부터)
+    public boolean isSleeping(LocalDate date) {
+        return isNeglectTarget() && getNeglectedDays(date) > 14;
     }
 
     @PrePersist
