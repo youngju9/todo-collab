@@ -59,4 +59,10 @@ public class TodoService {
         Todo todo = getTodo(id);
         todo.toggleCompleted();
     }
+
+    @Transactional
+    public void updateNotifiedDay(Long id, Integer notifiedDay) {
+        getTodo(id);
+        todoRepository.updateNotifiedDay(id, notifiedDay);
+    }
 }
