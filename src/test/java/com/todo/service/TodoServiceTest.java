@@ -261,6 +261,42 @@ class TodoServiceTest {
             .hasMessage("존재하지 않는 할 일입니다.");
     }
 
+    @Test
+    void updateNotifiedDay_알림일수변경시수정일유지() throws InterruptedException {
+        // given: 할 일 등록 후 DB에 저장된 수정일 확인
+        todoService.createTodo(createRequest("방치된 할 일"));
+        entityManager.flush();
+        entityManager.clear();
+
+        Todo savedTodo = todoRepository.findAll().get(0);
+
+        Long id = savedTodo.getId();
+        LocalDateTime updatedAt = savedTodo.getUpdatedAt();
+
+        // when: 시간 차이를 두고 방치 알림 일수 저장
+        Thread.sleep(10);
+        todoService.updateNotifiedDay(id, 7);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then: 알림 일수는 바뀌고 수정일은 그대로 유지됨
+        Todo notifiedTodo = todoService.getTodo(id);
+        assertThat(notifiedTodo.getNotifiedDay()).isEqualTo(7);
+        assertThat(notifiedTodo.getUpdatedAt()).isEqualTo(updatedAt);
+    }
+
+    @Test
+    void updateNotifiedDay_존재하지않는할일() {
+        // given: 존재하지 않는 할 일 ID
+        Long id = Long.MAX_VALUE;
+
+        // when & then: 알림 일수 저장 시 예외 발생 검증
+        assertThatThrownBy(() -> todoService.updateNotifiedDay(id, 7))
+            .isInstanceOf(TodoNotFoundException.class)
+            .hasMessage("존재하지 않는 할 일입니다.");
+    }
+
     // 테스트용 등록 요청 데이터를 만드는 도우미 메서드
     private TodoCreateRequest createRequest(String title) {
         TodoCreateRequest request = new TodoCreateRequest();
