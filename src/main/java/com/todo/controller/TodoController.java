@@ -45,7 +45,10 @@ public class TodoController {
         TodoUpdateRequest request = new TodoUpdateRequest();
         request.setTitle(todo.getTitle());
         request.setContent(todo.getContent());
+        request.setScheduleType(todo.isRepeating() ? "repeat" : "once");
         request.setDueDate(todo.getDueDate());
+        request.setRepeatDays(todo.getRepeatDays());
+        request.setRepeatEndDate(todo.getRepeatEndDate());
 
         model.addAttribute("todoId", id);
         model.addAttribute("todoUpdateRequest", request);

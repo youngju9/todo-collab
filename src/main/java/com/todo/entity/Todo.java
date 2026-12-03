@@ -33,16 +33,55 @@ public class Todo {
     private Integer notifiedDay;         // 마지막 방치 알림 일수
 
     public Todo(String title, String content, LocalDate dueDate) {
+        this(title, content, dueDate, null, null);
+    }
+
+    public Todo(String title, String content, LocalDate dueDate,
+                String repeatDays, LocalDate repeatEndDate) {
         this.title = title;
         this.content = content;
-        this.dueDate = dueDate;
         this.completed = false;
+
+        if (repeatDays != null && !repeatDays.isBlank()) {
+            this.dueDate = null;
+            this.repeatDays = repeatDays;
+            this.repeatEndDate = repeatEndDate;
+        } else {
+            this.dueDate = dueDate;
+            this.repeatDays = null;
+            this.repeatEndDate = null;
+        }
     }
 
     public void update(String title, String content, LocalDate dueDate) {
+        update(title, content, dueDate, null, null);
+    }
+
+    public void update(String title, String content, LocalDate dueDate,
+                       String repeatDays, LocalDate repeatEndDate) {
+        boolean wasRepeating = isRepeating();
+        boolean willBeRepeating = repeatDays != null && !repeatDays.isBlank();
+
         this.title = title;
         this.content = content;
-        this.dueDate = dueDate;
+
+        if (wasRepeating != willBeRepeating) {
+            this.completed = false;
+            this.lastCompletedDate = null;
+        }
+
+        if (willBeRepeating) {
+            this.dueDate = null;
+            this.repeatDays = repeatDays;
+            this.repeatEndDate = repeatEndDate;
+        } else {
+            this.dueDate = dueDate;
+            this.repeatDays = null;
+            this.repeatEndDate = null;
+            this.lastCompletedDate = null;
+        }
+
+        this.notifiedDay = null;
     }
 
     public void toggleCompleted() {
@@ -66,6 +105,23 @@ public class Todo {
         }
 
         return repeatDays.contains(date.getDayOfWeek().name());
+    }
+
+    // 화면 표시용 반복 요일 한글 변환
+    public String getRepeatDaysLabel() {
+        if (!isRepeating()) {
+            return "";
+        }
+
+        return repeatDays
+                .replace("MONDAY", "월")
+                .replace("TUESDAY", "화")
+                .replace("WEDNESDAY", "수")
+                .replace("THURSDAY", "목")
+                .replace("FRIDAY", "금")
+                .replace("SATURDAY", "토")
+                .replace("SUNDAY", "일")
+                .replace(",", ", ");
     }
 
     // 해당 날짜의 할 일 완료 여부 판단

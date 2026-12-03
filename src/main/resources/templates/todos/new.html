@@ -21,13 +21,116 @@
         </div>
 
         <div>
+            <label>일정 유형</label>
+
+            <label>
+                <input type="radio" th:field="*{scheduleType}"
+                       value="once">
+                일회성 일정
+            </label>
+
+            <label>
+                <input type="radio" th:field="*{scheduleType}"
+                       value="repeat">
+                반복 일정
+            </label>
+            <p th:if="${#fields.hasErrors('scheduleType')}"
+               th:errors="*{scheduleType}"></p>
+        </div>
+
+        <div id="onceFields">
             <label for="dueDate">마감일</label>
             <input type="date" id="dueDate" th:field="*{dueDate}">
             <p th:if="${#fields.hasErrors('dueDate')}"
                th:errors="*{dueDate}"></p>
+            <p th:if="${#fields.hasErrors('dueDateValid')}"
+               th:errors="*{dueDateValid}"></p>
+        </div>
+
+        <div id="repeatFields" hidden>
+            <div>
+                <label>반복 요일</label>
+
+                <label><input type="checkbox" value="MONDAY">월</label>
+                <label><input type="checkbox" value="TUESDAY">화</label>
+                <label><input type="checkbox" value="WEDNESDAY">수</label>
+                <label><input type="checkbox" value="THURSDAY">목</label>
+                <label><input type="checkbox" value="FRIDAY">금</label>
+                <label><input type="checkbox" value="SATURDAY">토</label>
+                <label><input type="checkbox" value="SUNDAY">일</label>
+
+                <input type="hidden" th:field="*{repeatDays}">
+
+                <p th:if="${#fields.hasErrors('repeatDays')}"
+                   th:errors="*{repeatDays}"></p>
+                <p th:if="${#fields.hasErrors('repeatDaysValid')}"
+                   th:errors="*{repeatDaysValid}"></p>
+            </div>
+
+            <div>
+                <label for="repeatEndDate">반복 종료일 (선택)</label>
+                <input type="date" id="repeatEndDate"
+                       th:field="*{repeatEndDate}">
+                <p th:if="${#fields.hasErrors('repeatEndDate')}"
+                   th:errors="*{repeatEndDate}"></p>
+                <p>종료일을 선택하지 않으면 계속 반복됩니다.</p>
+            </div>
         </div>
 
         <button type="submit">등록하기</button>
     </form>
+
+    <script>
+        const scheduleTypes = document.querySelectorAll('input[name="scheduleType"]');
+        const onceFields = document.getElementById('onceFields');
+        const repeatFields = document.getElementById('repeatFields');
+        const repeatDayCheckboxes = document.querySelectorAll(
+            '#repeatFields input[type="checkbox"]'
+        );
+        const repeatDaysInput = document.getElementById('repeatDays');
+        const dueDateInput = document.getElementById('dueDate');
+        const repeatEndDateInput = document.getElementById('repeatEndDate');
+
+        function updateScheduleFields() {
+            const selectedType = document.querySelector(
+                'input[name="scheduleType"]:checked'
+            )?.value ?? 'once';
+
+            const isRepeat = selectedType === 'repeat';
+
+            onceFields.hidden = isRepeat;
+            repeatFields.hidden = !isRepeat;
+            dueDateInput.disabled = isRepeat;
+            repeatDaysInput.disabled = !isRepeat;
+            repeatEndDateInput.disabled = !isRepeat;
+        }
+
+        function updateRepeatDays() {
+            const selectedDays = Array.from(repeatDayCheckboxes)
+                .filter(checkbox => checkbox.checked)
+                .map(checkbox => checkbox.value);
+
+            repeatDaysInput.value = selectedDays.join(',');
+        }
+
+        function restoreRepeatDays() {
+            const savedDays = repeatDaysInput.value.split(',');
+
+            repeatDayCheckboxes.forEach(checkbox => {
+                checkbox.checked = savedDays.includes(checkbox.value);
+            });
+        }
+
+        scheduleTypes.forEach(radio => {
+            radio.addEventListener('change', updateScheduleFields);
+        });
+
+        repeatDayCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', updateRepeatDays);
+        });
+
+        restoreRepeatDays();
+        updateScheduleFields();
+    </script>
 </body>
 </html>

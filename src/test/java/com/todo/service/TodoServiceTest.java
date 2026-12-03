@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.util.ReflectionTestUtils;
 import com.todo.dto.TodoUpdateRequest;
 import java.time.LocalDateTime;
 import jakarta.persistence.EntityManager;
@@ -295,6 +296,167 @@ class TodoServiceTest {
         assertThatThrownBy(() -> todoService.updateNotifiedDay(id, 7))
             .isInstanceOf(TodoNotFoundException.class)
             .hasMessage("존재하지 않는 할 일입니다.");
+    }
+
+    @Test
+    void createTodo_반복일정등록및요일정규화() {
+        // given: 반복 일정 등록 데이터 준비
+        TodoCreateRequest request = new TodoCreateRequest();
+        request.setTitle("반복 일정");
+        request.setScheduleType("repeat");
+        request.setRepeatDays("FRIDAY,MONDAY,FRIDAY,WEDNESDAY");
+        request.setRepeatEndDate(LocalDate.of(2026, 12, 31));
+
+        // when: 반복 일정 등록
+        todoService.createTodo(request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then: 반복 일정 정보 및 요일 정규화 검증
+        Todo todo = todoRepository.findAll().get(0);
+
+        assertThat(todo.isRepeating()).isTrue();
+        assertThat(todo.getDueDate()).isNull();
+        assertThat(todo.getRepeatDays()).isEqualTo("MONDAY,WEDNESDAY,FRIDAY");
+        assertThat(todo.getRepeatEndDate()).isEqualTo(LocalDate.of(2026, 12, 31));
+        assertThat(todo.isCompleted()).isFalse();
+    }
+
+    @Test
+    void updateTodo_일회성에서반복일정으로변경() {
+        // given: 일회성 일정 등록 및 완료 처리
+        todoService.createTodo(createRequest("일회성 일정"));
+        Long id = todoRepository.findAll().get(0).getId();
+        todoService.toggleTodo(id);
+
+        TodoUpdateRequest request = new TodoUpdateRequest();
+        request.setTitle("반복 일정");
+        request.setScheduleType("repeat");
+        request.setRepeatDays("MONDAY,FRIDAY");
+
+        // when: 반복 일정으로 변경
+        todoService.updateTodo(id, request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then: 일정 유형 변경 및 기존 상태 초기화 검증
+        Todo todo = todoService.getTodo(id);
+
+        assertThat(todo.isRepeating()).isTrue();
+        assertThat(todo.getDueDate()).isNull();
+        assertThat(todo.getRepeatDays()).isEqualTo("MONDAY,FRIDAY");
+        assertThat(todo.getRepeatEndDate()).isNull();
+        assertThat(todo.isCompleted()).isFalse();
+        assertThat(todo.getLastCompletedDate()).isNull();
+    }
+
+    @Test
+    void updateTodo_반복에서일회성일정으로변경() {
+        // given: 반복 일정 등록
+        TodoCreateRequest createRequest = new TodoCreateRequest();
+        createRequest.setTitle("반복 일정");
+        createRequest.setScheduleType("repeat");
+        createRequest.setRepeatDays("MONDAY");
+        createRequest.setRepeatEndDate(LocalDate.of(2026, 12, 31));
+
+        todoService.createTodo(createRequest);
+
+        Todo savedTodo = todoRepository.findAll().get(0);
+        Long id = savedTodo.getId();
+
+        ReflectionTestUtils.setField(
+                savedTodo, "lastCompletedDate", LocalDate.of(2026, 12, 7)
+        );
+
+        TodoUpdateRequest request = new TodoUpdateRequest();
+        request.setTitle("일회성 일정");
+        request.setScheduleType("once");
+        request.setDueDate(LocalDate.of(2026, 12, 10));
+
+        // when: 일회성 일정으로 변경
+        todoService.updateTodo(id, request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then: 반복 관련 필드 초기화 검증
+        Todo todo = todoService.getTodo(id);
+
+        assertThat(todo.isRepeating()).isFalse();
+        assertThat(todo.getDueDate()).isEqualTo(LocalDate.of(2026, 12, 10));
+        assertThat(todo.getRepeatDays()).isNull();
+        assertThat(todo.getRepeatEndDate()).isNull();
+        assertThat(todo.getLastCompletedDate()).isNull();
+        assertThat(todo.isCompleted()).isFalse();
+    }
+
+    @Test
+    void updateTodo_반복일정수정시완료기록유지() {
+        // given: 완료 기록이 있는 반복 일정 준비
+        TodoCreateRequest createRequest = new TodoCreateRequest();
+        createRequest.setTitle("반복 일정");
+        createRequest.setScheduleType("repeat");
+        createRequest.setRepeatDays("MONDAY");
+
+        todoService.createTodo(createRequest);
+
+        Todo savedTodo = todoRepository.findAll().get(0);
+        Long id = savedTodo.getId();
+        LocalDate completedDate = LocalDate.of(2026, 12, 7);
+
+        ReflectionTestUtils.setField(savedTodo, "lastCompletedDate", completedDate);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        TodoUpdateRequest request = new TodoUpdateRequest();
+        request.setTitle("수정한 반복 일정");
+        request.setScheduleType("repeat");
+        request.setRepeatDays("MONDAY");
+
+        // when: 반복 일정 유지 상태에서 제목 수정
+        todoService.updateTodo(id, request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then: 기존 반복 일정 완료 기록 유지 검증
+        Todo todo = todoService.getTodo(id);
+
+        assertThat(todo.getTitle()).isEqualTo("수정한 반복 일정");
+        assertThat(todo.isRepeating()).isTrue();
+        assertThat(todo.getLastCompletedDate()).isEqualTo(completedDate);
+    }
+
+    @Test
+    void updateTodo_수정시방치알림기록초기화() {
+        // given: 방치 알림 기록이 있는 일회성 일정 준비
+        todoService.createTodo(createRequest("수정할 일정"));
+        Long id = todoRepository.findAll().get(0).getId();
+
+        entityManager.flush();
+        todoService.updateNotifiedDay(id, 7);
+        entityManager.clear();
+
+        assertThat(todoService.getTodo(id).getNotifiedDay()).isEqualTo(7);
+
+        TodoUpdateRequest request = new TodoUpdateRequest();
+        request.setTitle("수정한 일정");
+        request.setScheduleType("once");
+        request.setDueDate(LocalDate.of(2026, 12, 10));
+
+        // when: 할 일 수정
+        todoService.updateTodo(id, request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then: 방치 알림 기록 초기화 검증
+        Todo todo = todoService.getTodo(id);
+
+        assertThat(todo.getNotifiedDay()).isNull();
     }
 
     // 테스트용 등록 요청 데이터를 만드는 도우미 메서드
