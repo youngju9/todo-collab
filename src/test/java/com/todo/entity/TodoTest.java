@@ -1,6 +1,7 @@
 package com.todo.entity;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -122,5 +123,103 @@ class TodoTest {
         ReflectionTestUtils.setField(todo, "repeatDays", "MONDAY");
 
         assertFalse(todo.isCompletedOn(LocalDate.of(2026, 12, 7)));
+    }
+
+    @Test
+    void 미완료_일회성_일정은_방치_알림_대상이다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        assertTrue(todo.isNeglectTarget());
+    }
+
+    @Test
+    void 완료한_일정은_방치_알림_대상이_아니다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        todo.toggleCompleted();
+
+        assertFalse(todo.isNeglectTarget());
+    }
+
+    @Test
+    void 반복_일정은_방치_알림_대상이_아니다() {
+        Todo todo = new Todo("테스트", "테스트 내용", null);
+
+        ReflectionTestUtils.setField(todo, "repeatDays", "MONDAY");
+
+        assertFalse(todo.isNeglectTarget());
+    }
+
+    @Test
+    void 수정일부터_지난_일수를_계산한다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        ReflectionTestUtils.setField(todo, "updatedAt", LocalDateTime.of(2026, 12, 1, 10, 0));
+
+        assertEquals(2L, todo.getNeglectedDays(LocalDate.of(2026, 12, 3)));
+    }
+
+    @Test
+    void 수정한_당일은_방치_일수가_0이다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        ReflectionTestUtils.setField(todo, "updatedAt", LocalDateTime.of(2026, 12, 1, 23, 59));
+
+        assertEquals(0L, todo.getNeglectedDays(LocalDate.of(2026, 12, 1)));
+    }
+
+    @Test
+    void 수정일이_없으면_방치_일수는_0이다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        assertEquals(0L, todo.getNeglectedDays(LocalDate.of(2026, 12, 3)));
+    }
+
+    @Test
+    void 방치_14일째는_잠든_일정이_아니다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        ReflectionTestUtils.setField(todo, "updatedAt", LocalDateTime.of(2026, 12, 1, 10, 0));
+
+        assertFalse(todo.isSleeping(LocalDate.of(2026, 12, 15)));
+    }
+
+    @Test
+    void 방치_15일째부터_잠든_일정이다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        ReflectionTestUtils.setField(todo, "updatedAt", LocalDateTime.of(2026, 12, 1, 10, 0));
+
+        assertTrue(todo.isSleeping(LocalDate.of(2026, 12, 16)));
+    }
+
+    @Test
+    void 완료한_일정은_15일이_지나도_잠든_일정이_아니다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        todo.toggleCompleted();
+        ReflectionTestUtils.setField(todo, "updatedAt", LocalDateTime.of(2026, 12, 1, 10, 0));
+
+        assertFalse(todo.isSleeping(LocalDate.of(2026, 12, 16)));
+    }
+
+    @Test
+    void 반복_일정은_15일이_지나도_잠든_일정이_아니다() {
+        Todo todo = new Todo("테스트", "테스트 내용", null);
+
+        ReflectionTestUtils.setField(todo, "repeatDays", "MONDAY");
+        ReflectionTestUtils.setField(todo, "updatedAt", LocalDateTime.of(2026, 12, 1, 10, 0));
+
+        assertFalse(todo.isSleeping(LocalDate.of(2026, 12, 16)));
+    }
+
+    @Test
+    void 완료_상태를_바꾸면_방치_알림_일수가_초기화된다() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        ReflectionTestUtils.setField(todo, "notifiedDay", 7);
+        todo.toggleCompleted();
+
+        assertNull(todo.getNotifiedDay());
     }
 }
