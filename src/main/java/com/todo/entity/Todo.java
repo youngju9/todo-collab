@@ -53,10 +53,6 @@ public class Todo {
         }
     }
 
-    public void update(String title, String content, LocalDate dueDate) {
-        update(title, content, dueDate, null, null);
-    }
-
     public void update(String title, String content, LocalDate dueDate,
                        String repeatDays, LocalDate repeatEndDate) {
         boolean wasRepeating = isRepeating();
