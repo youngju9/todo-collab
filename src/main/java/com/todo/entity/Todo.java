@@ -149,6 +149,35 @@ public class Todo {
         return isNeglectTarget() && getNeglectedDays(date) > 14;
     }
 
+    // 방치 알림을 보여주는 날 (2, 5, 7, 9, 12, 14일째)
+    private static final int[] NEGLECT_ALERT_DAYS = {2, 5, 7, 9, 12, 14};
+
+    // 지금 보여줄 방치 알림 일수 (보여줄 알림이 없으면 null)
+    public Integer getNeglectAlertDay(LocalDate date) {
+        if (!isNeglectTarget() || isSleeping(date)) {
+            return null;
+        }
+
+        long neglectedDays = getNeglectedDays(date);
+        Integer alertDay = null;
+
+        for (int day : NEGLECT_ALERT_DAYS) {
+            if (day <= neglectedDays) {
+                alertDay = day;
+            }
+        }
+
+        if (alertDay == null) {
+            return null;
+        }
+
+        if (notifiedDay != null && notifiedDay >= alertDay) {
+            return null;
+        }
+
+        return alertDay;
+    }
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
