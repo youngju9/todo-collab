@@ -1,6 +1,9 @@
 package com.todo.service;
 
 import java.util.List;
+import java.time.DayOfWeek;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -20,10 +23,14 @@ public class TodoService {
 
 
     public void createTodo(TodoCreateRequest request) {
+        boolean isRepeat = "repeat".equals(request.getScheduleType());
+
         Todo todo = new Todo(
             request.getTitle(),
             request.getContent(),
-            request.getDueDate()
+            isRepeat ? null : request.getDueDate(),
+            isRepeat ? normalizeRepeatDays(request.getRepeatDays()) : null,
+            isRepeat ? request.getRepeatEndDate() : null
         );
 
         todoRepository.save(todo);
@@ -46,11 +53,14 @@ public class TodoService {
     @Transactional
     public void updateTodo(Long id, TodoUpdateRequest request) {
         Todo todo = getTodo(id);
+        boolean isRepeat = "repeat".equals(request.getScheduleType());
 
         todo.update(
             request.getTitle(),
             request.getContent(),
-            request.getDueDate()
+            isRepeat ? null : request.getDueDate(),
+            isRepeat ? normalizeRepeatDays(request.getRepeatDays()) : null,
+            isRepeat ? request.getRepeatEndDate() : null
         );
     }
 
@@ -64,5 +74,19 @@ public class TodoService {
     public void updateNotifiedDay(Long id, Integer notifiedDay) {
         getTodo(id);
         todoRepository.updateNotifiedDay(id, notifiedDay);
+    }
+
+    // 반복 요일 저장 형식 정규화
+    private String normalizeRepeatDays(String repeatDays) {
+        if (repeatDays == null || repeatDays.isBlank()) {
+            return null;
+        }
+
+        return Arrays.stream(repeatDays.split(","))
+                .map(DayOfWeek::valueOf)
+                .distinct()
+                .sorted()
+                .map(DayOfWeek::name)
+                .collect(Collectors.joining(","));
     }
 }
