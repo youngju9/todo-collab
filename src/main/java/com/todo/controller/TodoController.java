@@ -13,6 +13,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import java.time.LocalDate;
 import java.util.List;
 import com.todo.entity.Todo;
 import com.todo.dto.TodoUpdateRequest;
@@ -28,6 +29,7 @@ public class TodoController {
     public String showTodoList(Model model) {
         List<Todo> todos = todoService.getTodos();
         model.addAttribute("todos", todos);
+        model.addAttribute("neglectAlerts", todoService.getNeglectAlerts(LocalDate.now()));
         return "todos/list";
     }
 

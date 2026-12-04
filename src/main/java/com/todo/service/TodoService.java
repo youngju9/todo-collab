@@ -2,6 +2,8 @@ package com.todo.service;
 
 import java.util.List;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
@@ -9,6 +11,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 import com.todo.repository.TodoRepository;
+import com.todo.dto.NeglectAlert;
 import com.todo.dto.TodoCreateRequest;
 import com.todo.entity.Todo;
 import com.todo.exception.TodoNotFoundException;
@@ -74,6 +77,23 @@ public class TodoService {
     public void updateNotifiedDay(Long id, Integer notifiedDay) {
         getTodo(id);
         todoRepository.updateNotifiedDay(id, notifiedDay);
+    }
+
+    // 오늘 보여줄 방치 알림 목록 (보여준 알림 일수는 바로 저장)
+    @Transactional
+    public List<NeglectAlert> getNeglectAlerts(LocalDate today) {
+        List<NeglectAlert> alerts = new ArrayList<>();
+
+        for (Todo todo : todoRepository.findAll()) {
+            Integer alertDay = todo.getNeglectAlertDay(today);
+
+            if (alertDay != null) {
+                alerts.add(new NeglectAlert(todo.getId(), todo.getTitle(), alertDay));
+                todoRepository.updateNotifiedDay(todo.getId(), alertDay);
+            }
+        }
+
+        return alerts;
     }
 
     // 반복 요일 저장 형식 정규화
