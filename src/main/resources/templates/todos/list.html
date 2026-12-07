@@ -57,10 +57,9 @@
                 <div th:if="${alert.decisionDay}">
                     계속 이어갈까요?
                     <button type="button" onclick="this.closest('li').remove()">이어가기</button>
-                    <form th:action="@{/todos/{id}/delete(id=${alert.id})}" method="post"
-                          style="display: inline;" onsubmit="return confirm('삭제하시겠습니까?')">
-                        <button type="submit">그만두기</button>
-                    </form>
+                    <button type="button"
+                            th:data-url="@{/todos/{id}/delete(id=${alert.id})}"
+                            onclick="stopTodo(this)">그만두기</button>
                 </div>
             </li>
         </ul>
@@ -72,7 +71,32 @@
 
     <script>
         const neglectAlertDialog = document.getElementById('neglectAlertDialog');
+        let hasDeletedTodo = false;
+
+        // 그만두기: 페이지 새로고침 없이 삭제 → 다른 알림은 팝업에 그대로 남음
+        function stopTodo(button) {
+            if (!confirm('삭제하시겠습니까?')) {
+                return;
+            }
+
+            fetch(button.dataset.url, { method: 'POST' })
+                .then(response => {
+                    if (response.ok) {
+                        button.closest('li').remove();
+                        hasDeletedTodo = true;
+                    } else {
+                        alert('삭제하지 못했어요. 다시 시도해 주세요.');
+                    }
+                });
+        }
+
         if (neglectAlertDialog) {
+            // 팝업을 닫을 때 삭제한 할 일이 있으면 새로고침해서 목록에서도 지움
+            neglectAlertDialog.addEventListener('close', () => {
+                if (hasDeletedTodo) {
+                    location.reload();
+                }
+            });
             neglectAlertDialog.showModal();
         }
     </script>
