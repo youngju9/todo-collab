@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class TodoTest {
 
@@ -227,14 +228,14 @@ class TodoTest {
     void 방치알림_1일째는알림없음() {
         Todo todo = createNeglectedTodo();
 
-        assertNull(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 2)));
+        assertThat(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 2))).isNull();
     }
 
     @Test
     void 방치알림_2일째알림() {
         Todo todo = createNeglectedTodo();
 
-        assertEquals(2, todo.getNeglectAlertDay(LocalDate.of(2026, 12, 3)));
+        assertThat(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 3))).isEqualTo(2);
     }
 
     @Test
@@ -242,7 +243,7 @@ class TodoTest {
         Todo todo = createNeglectedTodo();
 
         // 6일째 접속 → 2일째는 건너뛰고 5일째 알림만
-        assertEquals(5, todo.getNeglectAlertDay(LocalDate.of(2026, 12, 7)));
+        assertThat(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 7))).isEqualTo(5);
     }
 
     @Test
@@ -250,22 +251,22 @@ class TodoTest {
         Todo todo = createNeglectedTodo();
         ReflectionTestUtils.setField(todo, "notifiedDay", 5);
 
-        assertNull(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 7)));
-        assertEquals(7, todo.getNeglectAlertDay(LocalDate.of(2026, 12, 8)));
+        assertThat(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 7))).isNull();
+        assertThat(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 8))).isEqualTo(7);
     }
 
     @Test
     void 방치알림_14일째마지막알림() {
         Todo todo = createNeglectedTodo();
 
-        assertEquals(14, todo.getNeglectAlertDay(LocalDate.of(2026, 12, 15)));
+        assertThat(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 15))).isEqualTo(14);
     }
 
     @Test
     void 방치알림_잠든일정은알림없음() {
         Todo todo = createNeglectedTodo();
 
-        assertNull(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 16)));
+        assertThat(todo.getNeglectAlertDay(LocalDate.of(2026, 12, 16))).isNull();
     }
 
     @Test
@@ -276,8 +277,8 @@ class TodoTest {
         Todo repeatTodo = createNeglectedTodo();
         ReflectionTestUtils.setField(repeatTodo, "repeatDays", "MONDAY");
 
-        assertNull(completedTodo.getNeglectAlertDay(LocalDate.of(2026, 12, 8)));
-        assertNull(repeatTodo.getNeglectAlertDay(LocalDate.of(2026, 12, 8)));
+        assertThat(completedTodo.getNeglectAlertDay(LocalDate.of(2026, 12, 8))).isNull();
+        assertThat(repeatTodo.getNeglectAlertDay(LocalDate.of(2026, 12, 8))).isNull();
     }
 
     // 12/1 10:00에 마지막으로 수정된 미완료 일회성 할 일
