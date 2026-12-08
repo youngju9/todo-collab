@@ -30,6 +30,7 @@ public class TodoController {
         List<Todo> todos = todoService.getTodos();
         model.addAttribute("todos", todos);
         model.addAttribute("neglectAlerts", todoService.getNeglectAlerts(LocalDate.now()));
+        model.addAttribute("today", LocalDate.now());
         return "todos/list";
     }
 
