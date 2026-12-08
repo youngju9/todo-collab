@@ -92,7 +92,7 @@ class TodoTest {
     void 일회성_완료_일정은_true를_반환한다() {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
-        todo.toggleCompleted();
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
 
         assertTrue(todo.isCompletedOn(LocalDate.of(2026, 12, 7)));
     }
@@ -137,7 +137,7 @@ class TodoTest {
     void 완료한_일정은_방치_알림_대상이_아니다() {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
-        todo.toggleCompleted();
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
 
         assertFalse(todo.isNeglectTarget());
     }
@@ -198,7 +198,7 @@ class TodoTest {
     void 완료한_일정은_15일이_지나도_잠든_일정이_아니다() {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
-        todo.toggleCompleted();
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
         ReflectionTestUtils.setField(todo, "updatedAt", LocalDateTime.of(2026, 12, 1, 10, 0));
 
         assertFalse(todo.isSleeping(LocalDate.of(2026, 12, 16)));
@@ -219,7 +219,7 @@ class TodoTest {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
         ReflectionTestUtils.setField(todo, "notifiedDay", 7);
-        todo.toggleCompleted();
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
 
         assertNull(todo.getNotifiedDay());
     }

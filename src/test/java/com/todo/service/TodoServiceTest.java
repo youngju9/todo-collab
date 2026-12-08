@@ -218,7 +218,7 @@ class TodoServiceTest {
         Long id = todoRepository.findAll().get(0).getId();
 
         // when: 완료 상태 변경
-        todoService.toggleTodo(id);
+        todoService.toggleTodo(id, LocalDate.now());
 
         entityManager.flush();
         entityManager.clear();
@@ -237,12 +237,12 @@ class TodoServiceTest {
 
         Long id = todoRepository.findAll().get(0).getId();
 
-        todoService.toggleTodo(id);
+        todoService.toggleTodo(id, LocalDate.now());
         entityManager.flush();
         entityManager.clear();
 
         // when: 한 번 더 상태 변경
-        todoService.toggleTodo(id);
+        todoService.toggleTodo(id, LocalDate.now());
 
         entityManager.flush();
         entityManager.clear();
@@ -258,7 +258,7 @@ class TodoServiceTest {
         Long id = Long.MAX_VALUE;
 
         // when & then: 상태 변경 시 예외 발생 검증
-        assertThatThrownBy(() -> todoService.toggleTodo(id))
+        assertThatThrownBy(() -> todoService.toggleTodo(id, LocalDate.now()))
             .isInstanceOf(TodoNotFoundException.class)
             .hasMessage("존재하지 않는 할 일입니다.");
     }
@@ -329,7 +329,7 @@ class TodoServiceTest {
         // given: 일회성 일정 등록 및 완료 처리
         todoService.createTodo(createRequest("일회성 일정"));
         Long id = todoRepository.findAll().get(0).getId();
-        todoService.toggleTodo(id);
+        todoService.toggleTodo(id, LocalDate.now());
 
         TodoUpdateRequest request = new TodoUpdateRequest();
         request.setTitle("반복 일정");

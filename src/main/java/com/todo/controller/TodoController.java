@@ -102,7 +102,7 @@ public class TodoController {
 
     @PostMapping("/{id}/toggle")
     public String toggleTodo(@PathVariable("id") Long id) {
-        todoService.toggleTodo(id);
+        todoService.toggleTodo(id, LocalDate.now());
         return "redirect:/todos";
     }
 }

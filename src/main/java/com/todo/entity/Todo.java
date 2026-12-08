@@ -29,7 +29,7 @@ public class Todo {
     private LocalDateTime updatedAt; // 수정일
     private String repeatDays;           // 반복 요일
     private LocalDate repeatEndDate;     // 반복 종료일
-    private LocalDate lastCompletedDate; // 마지막 반복 일정 완료일
+    private LocalDate lastCompletedDate; // 마지막 완료일 (반복·일회성 공통)
     private Integer notifiedDay;         // 마지막 방치 알림 일수
 
     public Todo(String title, String content, LocalDate dueDate) {
@@ -74,14 +74,21 @@ public class Todo {
             this.dueDate = dueDate;
             this.repeatDays = null;
             this.repeatEndDate = null;
-            this.lastCompletedDate = null;
         }
 
         this.notifiedDay = null;
     }
 
-    public void toggleCompleted() {
-        this.completed = !this.completed;
+    public void toggleCompleted(LocalDate today) {
+        if (isRepeating()) {
+            // 반복: 오늘 완료했으면 되돌리기, 아니면 오늘 완료
+            this.lastCompletedDate = isCompletedOn(today) ? null : today;
+        } else {
+            // 일회성: 완료 상태와 완료 날짜를 함께 변경
+            this.completed = !this.completed;
+            this.lastCompletedDate = this.completed ? today : null;
+        }
+
         this.notifiedDay = null;
     }
 
@@ -120,12 +127,8 @@ public class Todo {
                 .replace(",", ", ");
     }
 
-    // 해당 날짜의 할 일 완료 여부 판단
+    // 해당 날짜에 완료했는지 판단 (반복·일회성 공통)
     public boolean isCompletedOn(LocalDate date) {
-        if (!isRepeating()) {
-            return completed;
-        }
-
         return lastCompletedDate != null
                 && lastCompletedDate.equals(date);
     }
