@@ -44,5 +44,61 @@
             </tr>
         </tbody>
     </table>
+
+    <dialog id="neglectAlertDialog" th:if="${!#lists.isEmpty(neglectAlerts)}">
+        <h2>오래 손대지 않은 할 일이 있어요</h2>
+
+        <ul>
+            <li th:each="alert : ${neglectAlerts}">
+                <strong th:text="${alert.title}"></strong>
+                <span th:text="${alert.day}"></span>일째 그대로예요.
+                <span th:if="${alert.day == 14}">내일부터 잠든 일정으로 옮겨져요.</span>
+
+                <div th:if="${alert.decisionDay}">
+                    계속 이어갈까요?
+                    <button type="button" onclick="this.closest('li').remove()">이어가기</button>
+                    <button type="button"
+                            th:data-url="@{/todos/{id}/delete(id=${alert.id})}"
+                            onclick="stopTodo(this)">그만두기</button>
+                </div>
+            </li>
+        </ul>
+
+        <form method="dialog">
+            <button type="submit">닫기</button>
+        </form>
+    </dialog>
+
+    <script>
+        const neglectAlertDialog = document.getElementById('neglectAlertDialog');
+        let hasDeletedTodo = false;
+
+        // 그만두기: 페이지 새로고침 없이 삭제 → 다른 알림은 팝업에 그대로 남음
+        function stopTodo(button) {
+            if (!confirm('삭제하시겠습니까?')) {
+                return;
+            }
+
+            fetch(button.dataset.url, { method: 'POST' })
+                .then(response => {
+                    if (response.ok) {
+                        button.closest('li').remove();
+                        hasDeletedTodo = true;
+                    } else {
+                        alert('삭제하지 못했어요. 다시 시도해 주세요.');
+                    }
+                });
+        }
+
+        if (neglectAlertDialog) {
+            // 팝업을 닫을 때 삭제한 할 일이 있으면 새로고침해서 목록에서도 지움
+            neglectAlertDialog.addEventListener('close', () => {
+                if (hasDeletedTodo) {
+                    location.reload();
+                }
+            });
+            neglectAlertDialog.showModal();
+        }
+    </script>
 </body>
 </html>
