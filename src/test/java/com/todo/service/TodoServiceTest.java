@@ -461,6 +461,36 @@ class TodoServiceTest {
     }
 
     @Test
+    void updateTodo_일회성일정수정시완료기록유지() {
+        // given: 일회성 일정 등록 후 완료 처리
+        todoService.createTodo(createRequest("완료한 일정"));
+        Long id = todoRepository.findAll().get(0).getId();
+        LocalDate completedDate = LocalDate.of(2026, 12, 7);
+        todoService.toggleTodo(id, completedDate);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        TodoUpdateRequest request = new TodoUpdateRequest();
+        request.setTitle("수정한 일정");
+        request.setScheduleType("once");
+        request.setDueDate(LocalDate.of(2026, 12, 10));
+
+        // when: 일회성 유지 상태에서 제목 수정
+        todoService.updateTodo(id, request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then: 완료 상태와 완료 날짜가 그대로 유지됨
+        Todo todo = todoService.getTodo(id);
+
+        assertThat(todo.getTitle()).isEqualTo("수정한 일정");
+        assertThat(todo.isCompleted()).isTrue();
+        assertThat(todo.getLastCompletedDate()).isEqualTo(completedDate);
+    }
+
+    @Test
     void getNeglectAlerts_방치알림조회시알림일수저장() throws InterruptedException {
         // given: 방치 알림 대상인 일회성 할 일 등록 후 DB에 저장된 수정일 확인
         todoService.createTodo(createRequest("방치된 일정"));
