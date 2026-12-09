@@ -92,7 +92,7 @@ class TodoTest {
     void 일회성_완료_일정은_true를_반환한다() {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
-        todo.toggleCompleted();
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
 
         assertTrue(todo.isCompletedOn(LocalDate.of(2026, 12, 7)));
     }
@@ -137,7 +137,7 @@ class TodoTest {
     void 완료한_일정은_방치_알림_대상이_아니다() {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
-        todo.toggleCompleted();
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
 
         assertFalse(todo.isNeglectTarget());
     }
@@ -198,7 +198,7 @@ class TodoTest {
     void 완료한_일정은_15일이_지나도_잠든_일정이_아니다() {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
-        todo.toggleCompleted();
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
         ReflectionTestUtils.setField(todo, "updatedAt", LocalDateTime.of(2026, 12, 1, 10, 0));
 
         assertFalse(todo.isSleeping(LocalDate.of(2026, 12, 16)));
@@ -219,7 +219,7 @@ class TodoTest {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
         ReflectionTestUtils.setField(todo, "notifiedDay", 7);
-        todo.toggleCompleted();
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
 
         assertNull(todo.getNotifiedDay());
     }
@@ -279,6 +279,74 @@ class TodoTest {
 
         assertThat(completedTodo.getNeglectAlertDay(LocalDate.of(2026, 12, 8))).isNull();
         assertThat(repeatTodo.getNeglectAlertDay(LocalDate.of(2026, 12, 8))).isNull();
+    }
+
+    @Test
+    void 완료처리_반복일정은완료날짜만기록() {
+        Todo todo = new Todo("테스트", "테스트 내용", null);
+        ReflectionTestUtils.setField(todo, "repeatDays", "MONDAY");
+
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
+
+        assertThat(todo.getLastCompletedDate()).isEqualTo(LocalDate.of(2026, 12, 7));
+        assertThat(todo.isCompleted()).isFalse();
+        assertThat(todo.isCompletedOn(LocalDate.of(2026, 12, 7))).isTrue();
+    }
+
+    @Test
+    void 완료처리_반복일정같은날다시누르면되돌리기() {
+        Todo todo = new Todo("테스트", "테스트 내용", null);
+        ReflectionTestUtils.setField(todo, "repeatDays", "MONDAY");
+
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
+
+        assertThat(todo.getLastCompletedDate()).isNull();
+        assertThat(todo.isCompletedOn(LocalDate.of(2026, 12, 7))).isFalse();
+    }
+
+    @Test
+    void 완료처리_반복일정다음반복일에는다시완료() {
+        Todo todo = new Todo("테스트", "테스트 내용", null);
+        ReflectionTestUtils.setField(todo, "repeatDays", "MONDAY");
+        ReflectionTestUtils.setField(todo, "lastCompletedDate", LocalDate.of(2026, 12, 7));
+
+        // 지난주 월요일에 완료 → 이번 주 월요일에 누르면 이번 주 완료
+        todo.toggleCompleted(LocalDate.of(2026, 12, 14));
+
+        assertThat(todo.getLastCompletedDate()).isEqualTo(LocalDate.of(2026, 12, 14));
+    }
+
+    @Test
+    void 완료처리_일회성일정은완료상태와완료날짜기록() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
+
+        assertThat(todo.isCompleted()).isTrue();
+        assertThat(todo.getLastCompletedDate()).isEqualTo(LocalDate.of(2026, 12, 7));
+    }
+
+    @Test
+    void 완료처리_일회성일정은완료일과다른날짜에는당일완료아님() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
+
+        assertThat(todo.isCompleted()).isTrue();
+        assertThat(todo.isCompletedOn(LocalDate.of(2026, 12, 8))).isFalse();
+    }
+
+    @Test
+    void 완료처리_일회성일정되돌리면완료날짜초기화() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
+
+        assertThat(todo.isCompleted()).isFalse();
+        assertThat(todo.getLastCompletedDate()).isNull();
+        assertThat(todo.isCompletedOn(LocalDate.of(2026, 12, 7))).isFalse();
     }
 
     // 12/1 10:00에 마지막으로 수정된 미완료 일회성 할 일

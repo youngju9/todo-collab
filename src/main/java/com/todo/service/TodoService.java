@@ -68,9 +68,9 @@ public class TodoService {
     }
 
     @Transactional
-    public void toggleTodo(Long id) {
+    public void toggleTodo(Long id, LocalDate today) {
         Todo todo = getTodo(id);
-        todo.toggleCompleted();
+        todo.toggleCompleted(today);
     }
 
     @Transactional

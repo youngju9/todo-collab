@@ -30,6 +30,7 @@ public class TodoController {
         List<Todo> todos = todoService.getTodos();
         model.addAttribute("todos", todos);
         model.addAttribute("neglectAlerts", todoService.getNeglectAlerts(LocalDate.now()));
+        model.addAttribute("today", LocalDate.now());
         return "todos/list";
     }
 
@@ -37,6 +38,7 @@ public class TodoController {
     public String showTodoDetail(@PathVariable("id") Long id, Model model) {
         Todo todo = todoService.getTodo(id);
         model.addAttribute("todo", todo);
+        model.addAttribute("today", LocalDate.now());
         return "todos/detail";
     }
 
@@ -102,7 +104,7 @@ public class TodoController {
 
     @PostMapping("/{id}/toggle")
     public String toggleTodo(@PathVariable("id") Long id) {
-        todoService.toggleTodo(id);
+        todoService.toggleTodo(id, LocalDate.now());
         return "redirect:/todos";
     }
 }
