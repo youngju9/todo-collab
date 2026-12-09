@@ -38,6 +38,7 @@ public class TodoController {
     public String showTodoDetail(@PathVariable("id") Long id, Model model) {
         Todo todo = todoService.getTodo(id);
         model.addAttribute("todo", todo);
+        model.addAttribute("today", LocalDate.now());
         return "todos/detail";
     }
 

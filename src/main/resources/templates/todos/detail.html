@@ -24,7 +24,7 @@
             <span th:text="${todo.repeatEndDate != null} ? ${todo.repeatEndDate} : '계속 반복'"></span>
         </p>
     </div>
-    <p>상태: <span th:text="${todo.completed} ? '완료' : '진행 중'"></span></p>
+    <p>상태: <span th:text="${todo.repeating ? todo.isCompletedOn(today) : todo.completed} ? '완료' : '진행 중'"></span></p>
     <p>등록일: <span th:text="${todo.createdAt}"></span></p>
     <p>수정일: <span th:text="${todo.updatedAt}"></span></p>
     <a th:href="@{/todos/{id}/edit(id=${todo.id})}">수정하기</a>
