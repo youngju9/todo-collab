@@ -2,6 +2,7 @@ package com.todo.service;
 
 import com.todo.dto.NeglectAlert;
 import com.todo.dto.TodoCreateRequest;
+import com.todo.entity.Priority;
 import com.todo.entity.Todo;
 import com.todo.exception.TodoNotFoundException;
 import com.todo.repository.TodoRepository;
@@ -537,6 +538,98 @@ class TodoServiceTest {
         assertThat(firstAlerts).hasSize(1);
         assertThat(firstAlerts.get(0).getDay()).isEqualTo(7);
         assertThat(secondAlerts).isEmpty();
+    }
+
+    @Test
+    void createTodo_기본중요도는보통이다() {
+        // given & when
+        todoService.createTodo(createRequest("기본 중요도 일정"));
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        Todo todo = todoRepository.findAll().get(0);
+
+        assertThat(todo.getPriority()).isEqualTo(Priority.NORMAL);
+    }
+
+    @Test
+    void createTodo_일회성일정중요도저장() {
+        // given
+        TodoCreateRequest request = createRequest("일회성 일정");
+        request.setPriority(Priority.HIGH);
+
+        // when
+        todoService.createTodo(request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        Todo todo = todoRepository.findAll().get(0);
+
+        assertThat(todo.getPriority()).isEqualTo(Priority.HIGH);
+        assertThat(todo.isRepeating()).isFalse();
+    }
+
+    @Test
+    void createTodo_반복일정중요도저장() {
+        // given
+        TodoCreateRequest request = new TodoCreateRequest();
+        request.setTitle("반복 일정");
+        request.setScheduleType("repeat");
+        request.setRepeatDays("MONDAY");
+        request.setPriority(Priority.LOW);
+
+        // when
+        todoService.createTodo(request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        Todo todo = todoRepository.findAll().get(0);
+
+        assertThat(todo.getPriority()).isEqualTo(Priority.LOW);
+        assertThat(todo.isRepeating()).isTrue();
+    }
+
+    @Test
+    void updateTodo_중요도변경시완료기록유지() {
+        // given
+        TodoCreateRequest createRequest = createRequest("완료한 일정");
+        createRequest.setPriority(Priority.HIGH);
+
+        todoService.createTodo(createRequest);
+
+        Long id = todoRepository.findAll().get(0).getId();
+        LocalDate completedDate = LocalDate.of(2026, 12, 7);
+
+        todoService.toggleTodo(id, completedDate);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        TodoUpdateRequest request = new TodoUpdateRequest();
+        request.setTitle("완료한 일정");
+        request.setContent("테스트 내용");
+        request.setScheduleType("once");
+        request.setDueDate(LocalDate.of(2026, 11, 30));
+        request.setPriority(Priority.LOW);
+
+        // when
+        todoService.updateTodo(id, request);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        Todo todo = todoService.getTodo(id);
+
+        assertThat(todo.getPriority()).isEqualTo(Priority.LOW);
+        assertThat(todo.isCompleted()).isTrue();
+        assertThat(todo.getLastCompletedDate()).isEqualTo(completedDate);
     }
 
     // 테스트용 등록 요청 데이터를 만드는 도우미 메서드

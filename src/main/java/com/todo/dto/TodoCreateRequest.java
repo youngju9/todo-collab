@@ -1,8 +1,11 @@
 package com.todo.dto;
 
 import java.time.LocalDate;
+
+import com.todo.entity.Priority;
 import org.springframework.format.annotation.DateTimeFormat;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Pattern;
 import lombok.Getter;
@@ -16,6 +19,9 @@ public class TodoCreateRequest {
     private String title;
 
     private String content;
+
+    @NotNull(message = "중요도를 선택해 주세요.")
+    private Priority priority = Priority.NORMAL;
 
     @NotBlank(message = "일정 유형을 선택해 주세요.")
     @Pattern(regexp = "once|repeat", message = "올바른 일정 유형을 선택해 주세요.")
