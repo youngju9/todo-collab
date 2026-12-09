@@ -328,6 +328,16 @@ class TodoTest {
     }
 
     @Test
+    void 완료처리_일회성일정은완료일과다른날짜에는당일완료아님() {
+        Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
+
+        todo.toggleCompleted(LocalDate.of(2026, 12, 7));
+
+        assertThat(todo.isCompleted()).isTrue();
+        assertThat(todo.isCompletedOn(LocalDate.of(2026, 12, 8))).isFalse();
+    }
+
+    @Test
     void 완료처리_일회성일정되돌리면완료날짜초기화() {
         Todo todo = new Todo("테스트", "테스트 내용", LocalDate.now());
 
