@@ -379,6 +379,77 @@ class TodoTest {
         assertThat(todo.getPriority()).isEqualTo(Priority.LOW);
     }
 
+    @Test
+    void 마감분류_날짜별분류() {
+        LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
+
+        assertThat(new Todo("테스트", "내용", LocalDate.of(2026, 12, 9)).getDueCategory(today))
+                .isEqualTo(DueCategory.OVERDUE);
+        assertThat(new Todo("테스트", "내용", LocalDate.of(2026, 12, 10)).getDueCategory(today))
+                .isEqualTo(DueCategory.TODAY);
+        assertThat(new Todo("테스트", "내용", LocalDate.of(2026, 12, 11)).getDueCategory(today))
+                .isEqualTo(DueCategory.TOMORROW);
+        assertThat(new Todo("테스트", "내용", LocalDate.of(2026, 12, 13)).getDueCategory(today))
+                .isEqualTo(DueCategory.THIS_WEEK); // 일요일까지 이번 주
+        assertThat(new Todo("테스트", "내용", LocalDate.of(2026, 12, 14)).getDueCategory(today))
+                .isEqualTo(DueCategory.LATER); // 다음 주 월요일은 나중에
+    }
+
+    @Test
+    void 마감분류_일요일이면다음날은내일() {
+        LocalDate sunday = LocalDate.of(2026, 12, 13);
+        Todo todo = new Todo("테스트", "내용", LocalDate.of(2026, 12, 14));
+
+        assertThat(todo.getDueCategory(sunday)).isEqualTo(DueCategory.TOMORROW);
+    }
+
+    @Test
+    void 마감분류_완료한일회성일정은라벨없음() {
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        Todo todo = new Todo("테스트", "내용", today);
+
+        todo.toggleCompleted(today);
+
+        assertThat(todo.getDueCategory(today)).isNull();
+    }
+
+    @Test
+    void 다음마감일_반복일정은오늘이반복요일이면오늘() {
+        LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
+        Todo todo = new Todo("테스트", "내용", null, "MONDAY,THURSDAY", null);
+
+        assertThat(todo.getNextDueDate(today)).isEqualTo(today);
+        assertThat(todo.getDueCategory(today)).isEqualTo(DueCategory.TODAY);
+    }
+
+    @Test
+    void 다음마감일_반복일정은다음반복요일() {
+        LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
+        Todo todo = new Todo("테스트", "내용", null, "MONDAY", null);
+
+        assertThat(todo.getNextDueDate(today)).isEqualTo(LocalDate.of(2026, 12, 14));
+        assertThat(todo.getDueCategory(today)).isEqualTo(DueCategory.LATER);
+    }
+
+    @Test
+    void 마감분류_반복일정오늘완료하면라벨없음() {
+        LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
+        Todo todo = new Todo("테스트", "내용", null, "THURSDAY", null);
+
+        todo.toggleCompleted(today);
+
+        assertThat(todo.getDueCategory(today)).isNull();
+    }
+
+    @Test
+    void 다음마감일_반복종료일지나면없음() {
+        LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
+        Todo todo = new Todo("테스트", "내용", null, "MONDAY", LocalDate.of(2026, 12, 11));
+
+        assertThat(todo.getNextDueDate(today)).isNull();
+        assertThat(todo.getDueCategory(today)).isNull();
+    }
+
     // 12/1 10:00에 마지막으로 수정된 미완료 일회성 할 일
     private Todo createNeglectedTodo() {
         Todo todo = new Todo("방치 테스트", "내용", LocalDate.of(2026, 12, 31));
