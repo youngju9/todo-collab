@@ -1,8 +1,10 @@
 package com.todo.entity;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -145,6 +147,51 @@ public class Todo {
     public boolean isCompletedOn(LocalDate date) {
         return lastCompletedDate != null
                 && lastCompletedDate.equals(date);
+    }
+
+    // 다음 마감일 (일회성: 마감일 / 반복: 오늘부터 가장 가까운 반복 요일, 없으면 null)
+    public LocalDate getNextDueDate(LocalDate today) {
+        if (!isRepeating()) {
+            return dueDate;
+        }
+
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = today.plusDays(i);
+            if (isRepeatDay(date)) {
+                return date;
+            }
+        }
+
+        return null;
+    }
+
+    // 마감 기준 자동 분류 (완료했거나 마감일이 없으면 null)
+    public DueCategory getDueCategory(LocalDate today) {
+        boolean done = isRepeating() ? isCompletedOn(today) : completed;
+        if (done) {
+            return null;
+        }
+
+        LocalDate nextDueDate = getNextDueDate(today);
+        if (nextDueDate == null) {
+            return null;
+        }
+
+        LocalDate sunday = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+
+        if (nextDueDate.isBefore(today)) {
+            return DueCategory.OVERDUE;
+        }
+        if (nextDueDate.equals(today)) {
+            return DueCategory.TODAY;
+        }
+        if (nextDueDate.equals(today.plusDays(1))) {
+            return DueCategory.TOMORROW;
+        }
+        if (!nextDueDate.isAfter(sunday)) {
+            return DueCategory.THIS_WEEK;
+        }
+        return DueCategory.LATER;
     }
 
     // 방치 알림 대상 여부 판단 (미완료 + 일회성)
