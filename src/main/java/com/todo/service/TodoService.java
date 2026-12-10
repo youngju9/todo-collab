@@ -33,7 +33,8 @@ public class TodoService {
             request.getContent(),
             isRepeat ? null : request.getDueDate(),
             isRepeat ? normalizeRepeatDays(request.getRepeatDays()) : null,
-            isRepeat ? request.getRepeatEndDate() : null
+            isRepeat ? request.getRepeatEndDate() : null,
+            request.getPriority()
         );
 
         todoRepository.save(todo);
@@ -63,7 +64,8 @@ public class TodoService {
             request.getContent(),
             isRepeat ? null : request.getDueDate(),
             isRepeat ? normalizeRepeatDays(request.getRepeatDays()) : null,
-            isRepeat ? request.getRepeatEndDate() : null
+            isRepeat ? request.getRepeatEndDate() : null,
+            request.getPriority()
         );
     }
 

@@ -6,7 +6,10 @@ import java.time.temporal.ChronoUnit;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -32,15 +35,25 @@ public class Todo {
     private LocalDate lastCompletedDate; // 마지막 완료일 (반복·일회성 공통)
     private Integer notifiedDay;         // 마지막 방치 알림 일수
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Priority priority = Priority.NORMAL; // 중요도
+
     public Todo(String title, String content, LocalDate dueDate) {
         this(title, content, dueDate, null, null);
     }
 
     public Todo(String title, String content, LocalDate dueDate,
                 String repeatDays, LocalDate repeatEndDate) {
+        this(title, content, dueDate, repeatDays, repeatEndDate, Priority.NORMAL);
+    }
+
+    public Todo(String title, String content, LocalDate dueDate,
+                String repeatDays, LocalDate repeatEndDate, Priority priority) {
         this.title = title;
         this.content = content;
         this.completed = false;
+        this.priority = priority;
 
         if (repeatDays != null && !repeatDays.isBlank()) {
             this.dueDate = null;
@@ -54,12 +67,13 @@ public class Todo {
     }
 
     public void update(String title, String content, LocalDate dueDate,
-                       String repeatDays, LocalDate repeatEndDate) {
+                       String repeatDays, LocalDate repeatEndDate, Priority priority) {
         boolean wasRepeating = isRepeating();
         boolean willBeRepeating = repeatDays != null && !repeatDays.isBlank();
 
         this.title = title;
         this.content = content;
+        this.priority = priority;
 
         if (wasRepeating != willBeRepeating) {
             this.completed = false;

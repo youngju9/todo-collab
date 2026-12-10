@@ -53,6 +53,7 @@ public class TodoController {
         request.setDueDate(todo.getDueDate());
         request.setRepeatDays(todo.getRepeatDays());
         request.setRepeatEndDate(todo.getRepeatEndDate());
+        request.setPriority(todo.getPriority());
 
         model.addAttribute("todoId", id);
         model.addAttribute("todoUpdateRequest", request);

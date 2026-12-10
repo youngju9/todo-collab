@@ -20,6 +20,27 @@
             <label for="content">내용</label>
             <textarea id="content" th:field="*{content}"></textarea>
         </div>
+        <div>
+            <label>중요도</label>
+
+            <label>
+                <input type="radio" th:field="*{priority}" value="HIGH">
+                높음
+            </label>
+
+            <label>
+                <input type="radio" th:field="*{priority}" value="NORMAL">
+                보통
+            </label>
+
+            <label>
+                <input type="radio" th:field="*{priority}" value="LOW">
+                낮음
+            </label>
+
+            <p th:if="${#fields.hasErrors('priority')}"
+               th:errors="*{priority}"></p>
+        </div>
 
         <div>
             <label>일정 유형</label>

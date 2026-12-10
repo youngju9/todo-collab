@@ -10,6 +10,11 @@
     <p>번호: <span th:text="${todo.id}"></span></p>
     <p>제목: <span th:text="${todo.title}"></span></p>
     <p>내용: <span th:text="${todo.content}"></span></p>
+    <p th:switch="${todo.priority.name()}">중요도:
+        <span th:case="'HIGH'">높음</span>
+        <span th:case="'NORMAL'">보통</span>
+        <span th:case="'LOW'">낮음</span>
+    </p>
     <p>일정 유형:
         <span th:text="${todo.isRepeating()} ? '반복 일정' : '일회성 일정'"></span>
     </p>

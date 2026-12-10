@@ -349,6 +349,36 @@ class TodoTest {
         assertThat(todo.isCompletedOn(LocalDate.of(2026, 12, 7))).isFalse();
     }
 
+    @Test
+    void 중요도_기본값은_보통이다() {
+        Todo todo = new Todo("테스트", "테스트 내용",
+                LocalDate.of(2026, 12, 31));
+
+        assertThat(todo.getPriority()).isEqualTo(Priority.NORMAL);
+    }
+
+    @Test
+    void 일정_생성시_지정한_중요도가_저장된다() {
+        Todo todo = new Todo("테스트", "테스트 내용",
+                LocalDate.of(2026, 12, 31),
+                null, null, Priority.HIGH);
+
+        assertThat(todo.getPriority()).isEqualTo(Priority.HIGH);
+    }
+
+    @Test
+    void 일정_수정시_중요도를_변경할_수_있다() {
+        Todo todo = new Todo("테스트", "테스트 내용",
+                LocalDate.of(2026, 12, 31),
+                null, null, Priority.HIGH);
+
+        todo.update("테스트", "테스트 내용",
+                LocalDate.of(2026, 12, 31),
+                null, null, Priority.LOW);
+
+        assertThat(todo.getPriority()).isEqualTo(Priority.LOW);
+    }
+
     // 12/1 10:00에 마지막으로 수정된 미완료 일회성 할 일
     private Todo createNeglectedTodo() {
         Todo todo = new Todo("방치 테스트", "내용", LocalDate.of(2026, 12, 31));
