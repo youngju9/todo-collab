@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>오늘 할 일</title>
+</head>
+<body>
+    <h1>오늘 할 일</h1>
+    <p th:text="${today}"></p>
+
+    <a th:href="@{/todos/new}">새로운 일정 등록</a>
+    <a th:href="@{/todos}">전체 일정 보기</a>
+
+    <h2>추천 일정</h2>
+
+    <div th:if="${#lists.isEmpty(recommendedTodos)}">
+        <div th:if="${#lists.isEmpty(completedTodos)}">
+            <p>오늘 추천할 일정이 없어요.</p>
+            <p>새로운 일정을 등록하거나 전체 일정을 확인해 보세요.</p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(completedTodos)}">
+            <p>오늘 남은 추천 일정이 없어요.</p>
+            <p>수고하셨어요. 오늘도 한 걸음 나아갔네요.</p>
+        </div>
+    </div>
+
+    <ul th:unless="${#lists.isEmpty(recommendedTodos)}">
+        <li th:each="todo : ${recommendedTodos}">
+            <a th:href="@{/todos/{id}(id=${todo.id})}"
+               th:text="${todo.title}">제목</a>
+
+            <span th:switch="${todo.priority.name()}">
+                <span th:case="'HIGH'">높음</span>
+                <span th:case="'NORMAL'">보통</span>
+                <span th:case="'LOW'">낮음</span>
+            </span>
+
+            <span th:if="${todo.repeating}">반복 일정</span>
+            <span th:unless="${todo.repeating}"
+                  th:text="${todo.dueDate}"></span>
+
+            <form th:action="@{/todos/today/{id}/toggle(id=${todo.id})}"
+                  method="post">
+                <button type="submit">완료</button>
+            </form>
+        </li>
+    </ul>
+
+    <div th:unless="${#lists.isEmpty(completedTodos)}">
+        <h2>오늘 완료한 일정</h2>
+
+        <ul>
+            <li th:each="todo : ${completedTodos}">
+                <del>
+                    <a th:href="@{/todos/{id}(id=${todo.id})}"
+                       th:text="${todo.title}">제목</a>
+                </del>
+
+                <form th:action="@{/todos/today/{id}/toggle(id=${todo.id})}"
+                      method="post">
+                    <button type="submit">되돌리기</button>
+                </form>
+            </li>
+        </ul>
+    </div>
+</body>
+</html>

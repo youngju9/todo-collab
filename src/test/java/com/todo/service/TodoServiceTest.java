@@ -632,6 +632,279 @@ class TodoServiceTest {
         assertThat(todo.getLastCompletedDate()).isEqualTo(completedDate);
     }
 
+    @Test
+    void getRecommendedTodos_일회성일정추천조건검증() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+
+        TodoCreateRequest overdue = createRequest("마감일 경과");
+        overdue.setDueDate(today.minusDays(1));
+        overdue.setPriority(Priority.LOW);
+        todoService.createTodo(overdue);
+
+        TodoCreateRequest dueToday = createRequest("오늘 마감");
+        dueToday.setDueDate(today);
+        todoService.createTodo(dueToday);
+
+        TodoCreateRequest highWithin = createRequest("높음 7일 이내");
+        highWithin.setDueDate(today.plusDays(7));
+        highWithin.setPriority(Priority.HIGH);
+        todoService.createTodo(highWithin);
+
+        TodoCreateRequest highOutside = createRequest("높음 8일 이후");
+        highOutside.setDueDate(today.plusDays(8));
+        highOutside.setPriority(Priority.HIGH);
+        todoService.createTodo(highOutside);
+
+        TodoCreateRequest normalFuture = createRequest("보통 미래 일정");
+        normalFuture.setDueDate(today.plusDays(1));
+        todoService.createTodo(normalFuture);
+
+        TodoCreateRequest lowFuture = createRequest("낮음 미래 일정");
+        lowFuture.setDueDate(today.plusDays(1));
+        lowFuture.setPriority(Priority.LOW);
+        todoService.createTodo(lowFuture);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // when
+        List<Todo> recommended = todoService.getRecommendedTodos(today);
+
+        // then
+        assertThat(recommended)
+                .extracting(Todo::getTitle)
+                .containsExactlyInAnyOrder(
+                        "마감일 경과",
+                        "오늘 마감",
+                        "높음 7일 이내"
+                );
+    }
+
+    @Test
+    void getRecommendedTodos_반복일정추천조건검증() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+
+        TodoCreateRequest repeatToday = createRequest("오늘 반복 일정");
+        repeatToday.setScheduleType("repeat");
+        repeatToday.setRepeatDays("THURSDAY");
+        repeatToday.setPriority(Priority.LOW);
+        todoService.createTodo(repeatToday);
+
+        TodoCreateRequest repeatOtherDay = createRequest("다른 요일 반복 일정");
+        repeatOtherDay.setScheduleType("repeat");
+        repeatOtherDay.setRepeatDays("FRIDAY");
+        todoService.createTodo(repeatOtherDay);
+
+        TodoCreateRequest repeatExpired = createRequest("종료된 반복 일정");
+        repeatExpired.setScheduleType("repeat");
+        repeatExpired.setRepeatDays("THURSDAY");
+        repeatExpired.setRepeatEndDate(today.minusDays(1));
+        todoService.createTodo(repeatExpired);
+
+        TodoCreateRequest repeatEndsToday = createRequest("오늘 종료되는 반복 일정");
+        repeatEndsToday.setScheduleType("repeat");
+        repeatEndsToday.setRepeatDays("THURSDAY");
+        repeatEndsToday.setRepeatEndDate(today);
+        todoService.createTodo(repeatEndsToday);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // when
+        List<Todo> recommended = todoService.getRecommendedTodos(today);
+
+        // then
+        assertThat(recommended)
+                .extracting(Todo::getTitle)
+                .containsExactlyInAnyOrder(
+                        "오늘 반복 일정",
+                        "오늘 종료되는 반복 일정"
+                );
+    }
+
+    @Test
+    void getRecommendedTodos_잠든일정및완료일정제외() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+
+        Todo active = todoRepository.save(
+                new Todo("방치 14일 일정", "테스트 내용",
+                        today.minusDays(15)));
+
+        Todo sleeping = todoRepository.save(
+                new Todo("방치 15일 일정", "테스트 내용",
+                        today.minusDays(16)));
+
+        Todo completed = todoRepository.save(
+                new Todo("이전에 완료한 일회성 일정", "테스트 내용",
+                        today));
+        todoService.toggleTodo(completed.getId(), today.minusDays(1));
+
+        Todo repeat = todoRepository.save(
+                new Todo("오늘 완료한 반복 일정", "테스트 내용",
+                        null, "THURSDAY", null));
+        todoService.toggleTodo(repeat.getId(), today);
+
+        entityManager.flush();
+
+        entityManager.createQuery(
+                "UPDATE Todo t SET t.updatedAt = :updatedAt WHERE t.id = :id")
+                .setParameter("updatedAt", today.minusDays(14).atStartOfDay())
+                .setParameter("id", active.getId())
+                .executeUpdate();
+
+        entityManager.createQuery(
+                "UPDATE Todo t SET t.updatedAt = :updatedAt WHERE t.id = :id")
+                .setParameter("updatedAt", today.minusDays(15).atStartOfDay())
+                .setParameter("id", sleeping.getId())
+                .executeUpdate();
+
+        entityManager.clear();
+
+        // when
+        List<Todo> recommended = todoService.getRecommendedTodos(today);
+
+        // then
+        assertThat(recommended)
+                .extracting(Todo::getTitle)
+                .containsExactly("방치 14일 일정");
+    }
+
+    @Test
+    void getRecommendedTodos_정렬순서검증() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+
+        todoRepository.save(new Todo(
+                "낮음 일회성", "테스트 내용",
+                today.minusDays(3), null, null, Priority.LOW));
+
+        todoRepository.save(new Todo(
+                "높음 반복", "테스트 내용",
+                null, "THURSDAY", null, Priority.HIGH));
+
+        todoRepository.save(new Todo(
+                "보통 일회성", "테스트 내용",
+                today.minusDays(2), null, null, Priority.NORMAL));
+
+        todoRepository.save(new Todo(
+                "높음 일회성 늦은 마감", "테스트 내용",
+                today.plusDays(3), null, null, Priority.HIGH));
+
+        Todo older = todoRepository.save(new Todo(
+                "높음 일회성 먼저 등록", "테스트 내용",
+                today, null, null, Priority.HIGH));
+
+        Todo newer = todoRepository.save(new Todo(
+                "높음 일회성 나중 등록", "테스트 내용",
+                today, null, null, Priority.HIGH));
+
+        entityManager.flush();
+
+        ReflectionTestUtils.setField(older, "createdAt",
+                today.minusDays(2).atStartOfDay());
+        ReflectionTestUtils.setField(newer, "createdAt",
+                today.minusDays(1).atStartOfDay());
+
+        // when
+        List<Todo> recommended = todoService.getRecommendedTodos(today);
+
+        // then
+        assertThat(recommended)
+                .extracting(Todo::getTitle)
+                .containsExactly(
+                        "높음 일회성 먼저 등록",
+                        "높음 일회성 나중 등록",
+                        "높음 일회성 늦은 마감",
+                        "높음 반복",
+                        "보통 일회성",
+                        "낮음 일회성"
+                );
+    }
+
+    @Test
+    void getCompletedTodayTodos_오늘완료한일정만조회() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+
+        Todo once = todoRepository.save(
+                new Todo("오늘 완료한 일회성", "테스트 내용", today));
+        todoService.toggleTodo(once.getId(), today);
+
+        Todo repeat = todoRepository.save(
+                new Todo("오늘 완료한 반복", "테스트 내용",
+                        null, "THURSDAY", null));
+        todoService.toggleTodo(repeat.getId(), today);
+
+        Todo previous = todoRepository.save(
+                new Todo("어제 완료한 일정", "테스트 내용", today));
+        todoService.toggleTodo(previous.getId(), today.minusDays(1));
+
+        todoRepository.save(
+                new Todo("미완료 일정", "테스트 내용", today));
+
+        Todo future = todoRepository.save(
+                new Todo("추천 대상이 아닌 완료 일정", "테스트 내용",
+                        today.plusDays(10)));
+        todoService.toggleTodo(future.getId(), today);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // when
+        List<Todo> completed = todoService.getCompletedTodayTodos(today);
+
+        // then
+        assertThat(completed)
+                .extracting(Todo::getTitle)
+                .containsExactlyInAnyOrder(
+                        "오늘 완료한 일회성",
+                        "오늘 완료한 반복",
+                        "추천 대상이 아닌 완료 일정"
+                );
+    }
+
+    @Test
+    void getRecommendedTodos_완료되돌리기후다시추천() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+
+        Todo once = todoRepository.save(
+                new Todo("일회성 일정", "테스트 내용", today));
+
+        Todo repeat = todoRepository.save(
+                new Todo("반복 일정", "테스트 내용",
+                        null, "THURSDAY", null));
+
+        todoService.toggleTodo(once.getId(), today);
+        todoService.toggleTodo(repeat.getId(), today);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(todoService.getRecommendedTodos(today)).isEmpty();
+        assertThat(todoService.getCompletedTodayTodos(today)).hasSize(2);
+
+        // when
+        todoService.toggleTodo(once.getId(), today);
+        todoService.toggleTodo(repeat.getId(), today);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(todoService.getCompletedTodayTodos(today)).isEmpty();
+
+        assertThat(todoService.getRecommendedTodos(today))
+                .extracting(Todo::getTitle)
+                .containsExactlyInAnyOrder(
+                        "일회성 일정",
+                        "반복 일정"
+                );
+    }
+
     // 테스트용 등록 요청 데이터를 만드는 도우미 메서드
     private TodoCreateRequest createRequest(String title) {
         TodoCreateRequest request = new TodoCreateRequest();

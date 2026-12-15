@@ -5,6 +5,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Sort;
@@ -13,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import com.todo.repository.TodoRepository;
 import com.todo.dto.NeglectAlert;
 import com.todo.dto.TodoCreateRequest;
+import com.todo.entity.Priority;
 import com.todo.entity.Todo;
 import com.todo.exception.TodoNotFoundException;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,5 +112,46 @@ public class TodoService {
                 .sorted()
                 .map(DayOfWeek::name)
                 .collect(Collectors.joining(","));
+    }
+
+    // 오늘의 미완료 추천 일정 여부 판단
+    private boolean isRecommendedToday(Todo todo, LocalDate today) {
+        if (todo.isSleeping(today) || todo.isCompletedOn(today)) {
+            return false;
+        }
+
+        if (todo.isRepeating()) {
+            return todo.isRepeatDay(today);
+        }
+
+        if (todo.isCompleted() || todo.getDueDate() == null) {
+            return false;
+        }
+
+        if (!todo.getDueDate().isAfter(today)) {
+            return true;
+        }
+
+        return todo.getPriority() == Priority.HIGH
+                && !todo.getDueDate().isAfter(today.plusDays(7));
+    }
+
+    // 오늘의 미완료 추천 일정 조회 및 정렬
+    public List<Todo> getRecommendedTodos(LocalDate today) {
+        return getTodos().stream()
+                .filter(todo -> isRecommendedToday(todo, today))
+                .sorted(Comparator.comparing(Todo::getPriority)
+                        .thenComparing(Todo::isRepeating)
+                        .thenComparing(Todo::getDueDate,
+                                Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Todo::getCreatedAt))
+                .toList();
+    }
+
+    // 오늘 완료한 일정 조회
+    public List<Todo> getCompletedTodayTodos(LocalDate today) {
+        return getTodos().stream()
+                .filter(todo -> todo.isCompletedOn(today))
+                .toList();
     }
 }
