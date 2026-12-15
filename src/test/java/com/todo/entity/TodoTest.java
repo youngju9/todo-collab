@@ -442,7 +442,7 @@ class TodoTest {
     }
 
     @Test
-    void 다음마감일_반복종료일지나면없음() {
+    void 다음마감일_다음반복일이종료일이후면없음() {
         LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
         Todo todo = new Todo("테스트", "내용", null, "MONDAY", LocalDate.of(2026, 12, 11));
 
