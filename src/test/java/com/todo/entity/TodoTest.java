@@ -450,6 +450,51 @@ class TodoTest {
         assertThat(todo.getDueCategory(today)).isNull();
     }
 
+    @Test
+    void 다음마감일_반복종료일당일은포함하고지나면없음() {
+        LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
+        Todo endsToday = new Todo("테스트", "내용", null, "THURSDAY", today);
+        Todo ended = new Todo("테스트", "내용", null, "THURSDAY", today.minusDays(1));
+
+        assertThat(endsToday.getNextDueDate(today)).isEqualTo(today);
+        assertThat(endsToday.getDueCategory(today)).isEqualTo(DueCategory.TODAY);
+
+        assertThat(ended.getNextDueDate(today)).isNull();
+        assertThat(ended.getDueCategory(today)).isNull();
+    }
+
+    @Test
+    void 마감분류_완료되돌리면라벨다시표시() {
+        LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
+        Todo once = new Todo("테스트", "내용", today);
+        Todo repeat = new Todo("테스트", "내용", null, "THURSDAY", null);
+
+        once.toggleCompleted(today);
+        repeat.toggleCompleted(today);
+
+        assertThat(once.getDueCategory(today)).isNull();
+        assertThat(repeat.getDueCategory(today)).isNull();
+
+        once.toggleCompleted(today);
+        repeat.toggleCompleted(today);
+
+        assertThat(once.getDueCategory(today)).isEqualTo(DueCategory.TODAY);
+        assertThat(repeat.getDueCategory(today)).isEqualTo(DueCategory.TODAY);
+    }
+
+    @Test
+    void 마감분류_완료한반복일정은다음날다시분류() {
+        LocalDate today = LocalDate.of(2026, 12, 10); // 목요일
+        LocalDate tomorrow = today.plusDays(1); // 금요일
+        Todo todo = new Todo("테스트", "내용", null, "THURSDAY,FRIDAY", null);
+
+        todo.toggleCompleted(today);
+
+        assertThat(todo.getDueCategory(today)).isNull();
+        assertThat(todo.getNextDueDate(tomorrow)).isEqualTo(tomorrow);
+        assertThat(todo.getDueCategory(tomorrow)).isEqualTo(DueCategory.TODAY);
+    }
+
     // 12/1 10:00에 마지막으로 수정된 미완료 일회성 할 일
     private Todo createNeglectedTodo() {
         Todo todo = new Todo("방치 테스트", "내용", LocalDate.of(2026, 12, 31));
