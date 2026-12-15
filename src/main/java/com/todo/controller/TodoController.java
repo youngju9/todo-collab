@@ -67,6 +67,25 @@ public class TodoController {
         return "todos/new";
     }
 
+    @GetMapping("/today")
+    public String showTodayTodos(Model model) {
+        LocalDate today = LocalDate.now();
+
+        model.addAttribute("recommendedTodos",
+                todoService.getRecommendedTodos(today));
+        model.addAttribute("completedTodos",
+                todoService.getCompletedTodayTodos(today));
+        model.addAttribute("today", today);
+
+        return "todos/today";
+    }
+
+    @PostMapping("/today/{id}/toggle")
+    public String toggleTodayTodo(@PathVariable("id") Long id) {
+        todoService.toggleTodo(id, LocalDate.now());
+        return "redirect:/todos/today";
+    }
+
     @PostMapping
     public String createTodo(
             @Valid @ModelAttribute("todoCreateRequest") TodoCreateRequest request,
