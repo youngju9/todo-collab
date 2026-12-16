@@ -46,6 +46,29 @@ public class TodoService {
         return todoRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt"));
     }
 
+    // 상태별 필터 (active = 미완료, done = 완료, sleeping = 잠든 일정, 그 외 = 전체)
+    public List<Todo> getTodosByStatus(String status, LocalDate today) {
+        List<Todo> todos = getTodos();
+
+        return switch (status) {
+            case "active" -> todos.stream()
+                    .filter(todo -> !isDoneOn(todo, today) && !todo.isSleeping(today))
+                    .toList();
+            case "done" -> todos.stream()
+                    .filter(todo -> isDoneOn(todo, today))
+                    .toList();
+            case "sleeping" -> todos.stream()
+                    .filter(todo -> todo.isSleeping(today))
+                    .toList();
+            default -> todos;
+        };
+    }
+
+    // 완료 여부 (목록·상세 화면과 같은 기준)
+    private boolean isDoneOn(Todo todo, LocalDate today) {
+        return todo.isRepeating() ? todo.isCompletedOn(today) : todo.isCompleted();
+    }
+
     public void deleteTodo(Long id) {
         Todo todo = getTodo(id);
         todoRepository.delete(todo);

@@ -905,6 +905,117 @@ class TodoServiceTest {
                 );
     }
 
+    @Test
+    void getTodosByStatus_전체조회() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        saveFilterTestTodos(today);
+
+        // when
+        List<Todo> todos = todoService.getTodosByStatus("all", today);
+
+        // then: 잠든 일정까지 모두 조회됨
+        assertThat(todos).hasSize(7);
+    }
+
+    @Test
+    void getTodosByStatus_미완료조회() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        saveFilterTestTodos(today);
+
+        // when
+        List<Todo> todos = todoService.getTodosByStatus("active", today);
+
+        // then: 반복 요일이 아닌 반복·종료된 반복은 포함, 완료·잠든 일정은 제외
+        assertThat(todos)
+                .extracting(Todo::getTitle)
+                .containsExactlyInAnyOrder(
+                        "미완료 일회성",
+                        "반복 요일 아닌 반복",
+                        "종료된 반복",
+                        "방치 14일 일정"
+                );
+    }
+
+    @Test
+    void getTodosByStatus_완료조회() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        saveFilterTestTodos(today);
+
+        // when
+        List<Todo> todos = todoService.getTodosByStatus("done", today);
+
+        // then: 완료한 일회성 + 오늘 완료한 반복만 조회됨
+        assertThat(todos)
+                .extracting(Todo::getTitle)
+                .containsExactlyInAnyOrder(
+                        "완료한 일회성",
+                        "오늘 완료한 반복"
+                );
+    }
+
+    @Test
+    void getTodosByStatus_잠든일정조회() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        saveFilterTestTodos(today);
+
+        // when
+        List<Todo> todos = todoService.getTodosByStatus("sleeping", today);
+
+        // then: 방치 15일째인 일정만 조회됨
+        assertThat(todos)
+                .extracting(Todo::getTitle)
+                .containsExactly("방치 15일 일정");
+    }
+
+    // 상태별 필터 테스트용 일정 7개 저장 (기준일: 목요일)
+    private void saveFilterTestTodos(LocalDate today) {
+        todoRepository.save(new Todo("미완료 일회성", "테스트 내용", today));
+
+        Todo completedOnce = todoRepository.save(
+                new Todo("완료한 일회성", "테스트 내용", today));
+        todoService.toggleTodo(completedOnce.getId(), today.minusDays(1));
+
+        Todo completedRepeat = todoRepository.save(
+                new Todo("오늘 완료한 반복", "테스트 내용",
+                        null, "THURSDAY", null));
+        todoService.toggleTodo(completedRepeat.getId(), today);
+
+        Todo otherDayRepeat = todoRepository.save(
+                new Todo("반복 요일 아닌 반복", "테스트 내용",
+                        null, "WEDNESDAY", null));
+        todoService.toggleTodo(otherDayRepeat.getId(), today.minusDays(1));
+
+        todoRepository.save(
+                new Todo("종료된 반복", "테스트 내용",
+                        null, "THURSDAY", today.minusDays(1)));
+
+        Todo active = todoRepository.save(
+                new Todo("방치 14일 일정", "테스트 내용", today.minusDays(15)));
+
+        Todo sleeping = todoRepository.save(
+                new Todo("방치 15일 일정", "테스트 내용", today.minusDays(16)));
+
+        entityManager.flush();
+
+        entityManager.createQuery(
+                "UPDATE Todo t SET t.updatedAt = :updatedAt WHERE t.id = :id")
+                .setParameter("updatedAt", today.minusDays(14).atStartOfDay())
+                .setParameter("id", active.getId())
+                .executeUpdate();
+
+        entityManager.createQuery(
+                "UPDATE Todo t SET t.updatedAt = :updatedAt WHERE t.id = :id")
+                .setParameter("updatedAt", today.minusDays(15).atStartOfDay())
+                .setParameter("id", sleeping.getId())
+                .executeUpdate();
+
+        entityManager.clear();
+    }
+
     // 테스트용 등록 요청 데이터를 만드는 도우미 메서드
     private TodoCreateRequest createRequest(String title) {
         TodoCreateRequest request = new TodoCreateRequest();
