@@ -9,7 +9,17 @@
 
     <a href="/todos/new">+ 새 할 일 등록</a>
 
-    <p th:if="${#lists.isEmpty(todos)}">등록된 할 일이 없습니다.</p>
+    <form th:action="@{/todos}" method="get">
+        <select name="status" onchange="this.form.submit()">
+            <option value="all" th:selected="${status == 'all'}">전체</option>
+            <option value="active" th:selected="${status == 'active'}">미완료</option>
+            <option value="done" th:selected="${status == 'done'}">완료</option>
+            <option value="sleeping" th:selected="${status == 'sleeping'}">잠든 일정</option>
+        </select>
+    </form>
+
+    <p th:if="${#lists.isEmpty(todos)}"
+       th:text="${status == 'all'} ? '등록된 할 일이 없습니다.' : '해당 상태의 할 일이 없습니다.'">등록된 할 일이 없습니다.</p>
 
     <table th:unless="${#lists.isEmpty(todos)}" border="1">
         <thead>
