@@ -37,8 +37,8 @@
             </span>
 
             <span th:if="${todo.repeating}">반복 일정</span>
-            <span th:unless="${todo.repeating}"
-                  th:text="${todo.dueDate}"></span>
+            <span th:text="${todo.getNextDueDate(today)}"></span>
+            <span th:text="${todo.getDueCategory(today)?.label}"></span>
 
             <form th:action="@{/todos/today/{id}/toggle(id=${todo.id})}"
                   method="post">
