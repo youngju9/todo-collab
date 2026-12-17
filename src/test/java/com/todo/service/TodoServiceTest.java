@@ -981,6 +981,59 @@ class TodoServiceTest {
                 .containsExactly("방치 15일 일정");
     }
 
+    @Test
+    void getTodosByStatus_잘못된상태값은전체조회() {
+        // given
+        LocalDate today = LocalDate.of(2026, 12, 10);
+        saveFilterTestTodos(today);
+
+        // when: 정해지지 않은 상태 값으로 조회
+        List<Todo> todos = todoService.getTodosByStatus("abc", today);
+
+        // then: 전체 조회와 같이 7개 모두 조회됨
+        assertThat(todos)
+                .extracting(Todo::getTitle)
+                .containsExactlyInAnyOrder(
+                        "미완료 일회성",
+                        "완료한 일회성",
+                        "오늘 완료한 반복",
+                        "반복 요일 아닌 반복",
+                        "종료된 반복",
+                        "방치 14일 일정",
+                        "방치 15일 일정"
+                );
+    }
+
+    @Test
+    void getTodosByStatus_필터적용후최신등록순유지() throws InterruptedException {
+        // given: 시간 차이를 두고 할 일 3개 등록, 가운데 할 일만 완료
+        LocalDate today = LocalDate.now();
+
+        todoService.createTodo(createRequest("먼저 등록한 미완료"));
+        Thread.sleep(10);
+        todoService.createTodo(createRequest("완료한 일정"));
+        Thread.sleep(10);
+        todoService.createTodo(createRequest("나중에 등록한 미완료"));
+
+        Long completedId = todoService.getTodos().stream()
+                .filter(todo -> todo.getTitle().equals("완료한 일정"))
+                .findFirst()
+                .orElseThrow()
+                .getId();
+        todoService.toggleTodo(completedId, today);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // when: 미완료 필터 조회
+        List<Todo> todos = todoService.getTodosByStatus("active", today);
+
+        // then: 완료한 일정은 빠지고, 나중에 등록한 할 일이 먼저 옴
+        assertThat(todos)
+                .extracting(Todo::getTitle)
+                .containsExactly("나중에 등록한 미완료", "먼저 등록한 미완료");
+    }
+
     // 상태별 필터 테스트용 일정 7개 저장 (기준일: 목요일)
     private void saveFilterTestTodos(LocalDate today) {
         todoRepository.save(new Todo("미완료 일회성", "테스트 내용", today));
