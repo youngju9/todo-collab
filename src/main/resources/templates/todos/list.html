@@ -55,11 +55,7 @@
                         <button type="submit" onclick="return confirm('정말 삭제할까요?')">삭제</button>
                     </form>
                 </td>
-                <td th:switch="${todo.priority.name()}">
-                    <span th:case="'HIGH'">높음</span>
-                    <span th:case="'NORMAL'">보통</span>
-                    <span th:case="'LOW'">낮음</span>
-                </td>
+                <td th:text="${todo.priority.label}"></td>
             </tr>
         </tbody>
     </table>

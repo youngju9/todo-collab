@@ -30,11 +30,7 @@
             <a th:href="@{/todos/{id}(id=${todo.id})}"
                th:text="${todo.title}">제목</a>
 
-            <span th:switch="${todo.priority.name()}">
-                <span th:case="'HIGH'">높음</span>
-                <span th:case="'NORMAL'">보통</span>
-                <span th:case="'LOW'">낮음</span>
-            </span>
+            <span th:text="${todo.priority.label}"></span>
 
             <span th:if="${todo.repeating}">반복 일정</span>
             <span th:text="${todo.getNextDueDate(today)}"></span>
