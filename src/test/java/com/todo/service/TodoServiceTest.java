@@ -915,7 +915,17 @@ class TodoServiceTest {
         List<Todo> todos = todoService.getTodosByStatus("all", today);
 
         // then: 잠든 일정까지 모두 조회됨
-        assertThat(todos).hasSize(7);
+        assertThat(todos)
+                .extracting(Todo::getTitle)
+                .containsExactlyInAnyOrder(
+                        "미완료 일회성",
+                        "완료한 일회성",
+                        "오늘 완료한 반복",
+                        "반복 요일 아닌 반복",
+                        "종료된 반복",
+                        "방치 14일 일정",
+                        "방치 15일 일정"
+                );
     }
 
     @Test
