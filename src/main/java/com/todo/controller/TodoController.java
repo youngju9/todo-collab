@@ -31,6 +31,9 @@ public class TodoController {
             @RequestParam(value = "status", defaultValue = "all") String status,
             Model model) {
         LocalDate today = LocalDate.now();
+        if (!List.of("all", "active", "done", "sleeping").contains(status)) {
+            status = "all";
+        }
 
         List<Todo> todos = todoService.getTodosByStatus(status, today);
         model.addAttribute("todos", todos);
