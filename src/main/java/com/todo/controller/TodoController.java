@@ -37,7 +37,6 @@ public class TodoController {
 
         List<Todo> todos = todoService.getTodosByStatus(status, today);
         model.addAttribute("todos", todos);
-        model.addAttribute("neglectAlerts", todoService.getNeglectAlerts(today));
         model.addAttribute("today", today);
         model.addAttribute("status", status);
         return "todos/list";
@@ -84,6 +83,7 @@ public class TodoController {
                 todoService.getRecommendedTodos(today));
         model.addAttribute("completedTodos",
                 todoService.getCompletedTodayTodos(today));
+        model.addAttribute("neglectAlerts", todoService.getNeglectAlerts(today));
         model.addAttribute("today", today);
 
         return "todos/today";
