@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:fragment="layout(title, activePage, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title th:text="${title}">Todo Collab</title>
+
+    <link rel="stylesheet"
+          crossorigin="anonymous"
+          href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
+
+    <link rel="stylesheet"
+          th:href="@{/css/common.css}">
+</head>
+<body>
+    <div class="app-layout">
+
+        <aside class="sidebar">
+            <a class="sidebar-brand" th:href="@{/todos}">
+                Todo Collab
+            </a>
+
+            <nav class="sidebar-nav">
+                <a class="nav-link"
+                   th:href="@{/todos/today}"
+                   th:classappend="${activePage == 'today'} ? 'active' : ''">
+                    오늘 할 일
+                </a>
+
+                <a class="nav-link"
+                   th:href="@{/todos}"
+                   th:classappend="${activePage == 'all'} ? 'active' : ''">
+                    전체 할 일
+                </a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="content-container">
+                <th:block th:replace="${content}"></th:block>
+            </div>
+        </main>
+
+    </div>
+</body>
+</html>
