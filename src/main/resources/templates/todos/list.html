@@ -44,9 +44,14 @@
                 </td>
                 <td th:text="${todo.getNextDueDate(today)}">2026-11-30</td>
                 <td th:text="${todo.getDueCategory(today)?.label}"></td>
-                <td th:text="${done} ? '완료'
-                            : (${todo.isSleeping(today)} ? '잠든 일정'
-                            : (${todo.repeating and todo.getNextDueDate(today) == null} ? '반복 종료' : '진행 중'))">진행 중</td>
+                <td th:with="st=(${done} ? 'completed'
+                            : (${todo.isSleeping(today)} ? 'sleeping'
+                            : (${todo.repeating and todo.getNextDueDate(today) == null} ? 'ended' : 'active')))">
+                    <span class="badge" th:classappend="${'status-' + st}"
+                          th:text="${st == 'completed'} ? '완료'
+                                 : (${st == 'sleeping'} ? '잠든 일정'
+                                 : (${st == 'ended'} ? '반복 종료' : '진행 중'))">진행 중</span>
+                </td>
                 <td>
                     <form th:action="@{/todos/{id}/toggle(id=${todo.id})}" method="post">
                         <button type="submit" th:text="${done} ? '되돌리기' : '완료'">완료</button>
