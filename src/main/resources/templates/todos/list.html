@@ -1,71 +1,99 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('할 일 목록', 'all', ~{::section})}">
+      th:replace="~{fragments/layout :: layout('전체 할 일', 'all', ~{::section})}">
 <body>
     <section>
-        <h1>할 일 목록</h1>
+        <header class="page-header">
+            <h1 class="page-title">전체 할 일</h1>
+            <a class="btn btn-primary" th:href="@{/todos/new}">+ 새로운 일정 등록</a>
+        </header>
 
-        <a href="/todos/new">+ 새 할 일 등록</a>
+        <div class="list-toolbar">
+            <form th:action="@{/todos}" method="get">
+                <select class="form-control status-filter" name="status"
+                        aria-label="상태 필터" onchange="this.form.submit()">
+                    <option value="all" th:selected="${status == 'all'}">전체</option>
+                    <option value="active" th:selected="${status == 'active'}">미완료</option>
+                    <option value="done" th:selected="${status == 'done'}">완료</option>
+                    <option value="sleeping" th:selected="${status == 'sleeping'}">잠든 일정</option>
+                </select>
+            </form>
+        </div>
 
-        <form th:action="@{/todos}" method="get">
-            <select name="status" onchange="this.form.submit()">
-                <option value="all" th:selected="${status == 'all'}">전체</option>
-                <option value="active" th:selected="${status == 'active'}">미완료</option>
-                <option value="done" th:selected="${status == 'done'}">완료</option>
-                <option value="sleeping" th:selected="${status == 'sleeping'}">잠든 일정</option>
-            </select>
-        </form>
+        <p class="empty-state" th:if="${#lists.isEmpty(todos)}"
+           th:text="${status == 'all'} ? '등록된 할 일이 없습니다.' : '해당 상태의 할 일이 없습니다.'">등록된 할 일이 없습니다.</p>
 
-        <p th:if="${#lists.isEmpty(todos)}"
-        th:text="${status == 'all'} ? '등록된 할 일이 없습니다.' : '해당 상태의 할 일이 없습니다.'">등록된 할 일이 없습니다.</p>
-
-        <table th:unless="${#lists.isEmpty(todos)}" border="1">
-            <thead>
-                <tr>
-                    <th>번호</th>
-                    <th>제목</th>
-                    <th>마감일</th>
-                    <th>분류</th>
-                    <th>상태</th>
-                    <th>완료 처리</th>
-                    <th>삭제</th>
-                    <th>중요도</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="todo : ${todos}"
-                    th:with="done=${todo.repeating ? todo.isCompletedOn(today) : todo.completed}">
-                    <td th:text="${todo.id}">1</td>
-                    <td>
-                        <a th:href="@{/todos/{id}(id=${todo.id})}"
-                        th:text="${todo.title}">제목</a>
-                    </td>
-                    <td th:text="${todo.getNextDueDate(today)}">2026-11-30</td>
-                    <td th:text="${todo.getDueCategory(today)?.label}"></td>
-                    <td th:with="st=(${done} ? 'completed'
-                                : (${todo.isSleeping(today)} ? 'sleeping'
-                                : (${todo.repeating and todo.getNextDueDate(today) == null} ? 'ended' : 'active')))">
-                        <span class="badge" th:classappend="${'status-' + st}"
-                            th:text="${st == 'completed'} ? '완료'
-                                    : (${st == 'sleeping'} ? '잠든 일정'
-                                    : (${st == 'ended'} ? '반복 종료' : '진행 중'))">진행 중</span>
-                    </td>
-                    <td>
-                        <form th:action="@{/todos/{id}/toggle(id=${todo.id})}" method="post">
-                            <input type="hidden" name="status" th:value="${status}">
-                            <button type="submit" th:text="${done} ? '되돌리기' : '완료'">완료</button>
-                        </form>
-                    </td>
-                    <td>
-                        <form th:action="@{/todos/{id}/delete(id=${todo.id})}" method="post">
-                            <input type="hidden" name="status" th:value="${status}">
-                            <button type="submit" onclick="return confirm('정말 삭제할까요?')">삭제</button>
-                        </form>
-                    </td>
-                    <td th:text="${todo.priority.label}"></td>
-                </tr>
-            </tbody>
-        </table>
+        <div class="table-container" th:unless="${#lists.isEmpty(todos)}">
+            <table class="todo-table">
+                <thead>
+                    <tr>
+                        <th>완료</th>
+                        <th>제목</th>
+                        <th>마감일</th>
+                        <th>분류</th>
+                        <th>중요도</th>
+                        <th>상태</th>
+                        <th>관리</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="todo : ${todos}"
+                        th:with="done=${todo.repeating ? todo.isCompletedOn(today) : todo.completed},
+                                 due=${todo.getDueCategory(today)},
+                                 st=(${done} ? 'completed'
+                                    : (${todo.isSleeping(today)} ? 'sleeping'
+                                    : (${todo.repeating and todo.getNextDueDate(today) == null} ? 'ended' : 'active')))">
+                        <td>
+                            <form th:if="${st != 'ended'}"
+                                  th:action="@{/todos/{id}/toggle(id=${todo.id})}" method="post">
+                                <input type="hidden" name="status" th:value="${status}">
+                                <button type="submit" class="task-check"
+                                        th:classappend="${done} ? 'is-checked' : ''"
+                                        th:title="${done} ? '되돌리기' : '완료'"
+                                        th:aria-label="${done} ? '되돌리기' : '완료'"
+                                        th:text="${done} ? '✓' : ''"></button>
+                            </form>
+                        </td>
+                        <td>
+                            <a class="task-title"
+                               th:href="@{/todos/{id}(id=${todo.id})}"
+                               th:text="${todo.title}">제목</a>
+                        </td>
+                        <td class="date-cell" th:text="${todo.getNextDueDate(today)}">2026-11-30</td>
+                        <td>
+                            <div class="badge-group">
+                                <span class="badge badge-repeat" th:if="${todo.repeating}">반복 일정</span>
+                                <span class="badge" th:if="${due != null and st != 'sleeping'}"
+                                      th:classappend="${'due-' + #strings.replace(#strings.toLowerCase(due.name()), '_', '-')}"
+                                      th:text="${due.label}"></span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${'priority-' + #strings.toLowerCase(todo.priority.name())}"
+                                  th:text="${todo.priority.label}"></span>
+                        </td>
+                        <td>
+                            <span class="badge" th:classappend="${'status-' + st}"
+                                  th:text="${st == 'completed'} ? '완료'
+                                         : (${st == 'sleeping'} ? '잠든 일정'
+                                         : (${st == 'ended'} ? '반복 종료' : '진행 중'))">진행 중</span>
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <a class="btn btn-secondary"
+                                   th:href="@{/todos/{id}/edit(id=${todo.id})}">수정</a>
+                                <form th:action="@{/todos/{id}/delete(id=${todo.id})}" method="post">
+                                    <input type="hidden" name="status" th:value="${status}">
+                                    <button type="submit" class="btn btn-danger"
+                                            onclick="return confirm('정말 삭제할까요?')">삭제</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </section>
 </body>
 </html>
