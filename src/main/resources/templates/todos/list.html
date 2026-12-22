@@ -52,11 +52,13 @@
                     </td>
                     <td>
                         <form th:action="@{/todos/{id}/toggle(id=${todo.id})}" method="post">
+                            <input type="hidden" name="status" th:value="${status}">
                             <button type="submit" th:text="${done} ? '되돌리기' : '완료'">완료</button>
                         </form>
                     </td>
                     <td>
                         <form th:action="@{/todos/{id}/delete(id=${todo.id})}" method="post">
+                            <input type="hidden" name="status" th:value="${status}">
                             <button type="submit" onclick="return confirm('정말 삭제할까요?')">삭제</button>
                         </form>
                     </td>
