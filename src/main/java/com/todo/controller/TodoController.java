@@ -14,6 +14,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.LocalDate;
 import java.util.List;
 import com.todo.entity.Todo;
@@ -126,14 +127,22 @@ public class TodoController {
     }
 
     @PostMapping("/{id}/delete")
-    public String deleteTodo(@PathVariable("id") Long id) {
+    public String deleteTodo(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "status", defaultValue = "all") String status,
+            RedirectAttributes redirectAttributes) {
         todoService.deleteTodo(id);
+        redirectAttributes.addAttribute("status", status);
         return "redirect:/todos";
     }
 
     @PostMapping("/{id}/toggle")
-    public String toggleTodo(@PathVariable("id") Long id) {
+    public String toggleTodo(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "status", defaultValue = "all") String status,
+            RedirectAttributes redirectAttributes) {
         todoService.toggleTodo(id, LocalDate.now());
+        redirectAttributes.addAttribute("status", status);
         return "redirect:/todos";
     }
 }
