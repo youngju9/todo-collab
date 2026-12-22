@@ -1,128 +1,192 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>오늘 할 일</title>
-</head>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('오늘 할 일', 'today', ~{::#today-content})}">
 <body>
-    <h1>오늘 할 일</h1>
-    <p th:text="${today}"></p>
+    <section id="today-content">
+        <header class="page-header">
+            <div>
+                <p class="page-date" th:text="${today}"></p>
+                <h1 class="page-title">오늘 할 일</h1>
+            </div>
 
-    <a th:href="@{/todos/new}">새로운 일정 등록</a>
-    <a th:href="@{/todos}">전체 일정 보기</a>
+            <div class="button-group">
+                <a class="btn btn-primary"
+                   th:href="@{/todos/new}">+ 새로운 일정 등록</a>
+                <a class="btn btn-secondary"
+                   th:href="@{/todos}">전체 일정 보기</a>
+            </div>
+        </header>
 
-    <h2>추천 일정</h2>
+        <div class="task-section">
+            <h2 class="section-title">추천 일정</h2>
 
-    <div th:if="${#lists.isEmpty(recommendedTodos)}">
-        <div th:if="${#lists.isEmpty(completedTodos)}">
-            <p>오늘 추천할 일정이 없어요.</p>
-            <p>새로운 일정을 등록하거나 전체 일정을 확인해 보세요.</p>
-        </div>
-
-        <div th:unless="${#lists.isEmpty(completedTodos)}">
-            <p>오늘 남은 추천 일정이 없어요.</p>
-            <p>수고하셨어요. 오늘도 한 걸음 나아갔네요.</p>
-        </div>
-    </div>
-
-    <ul th:unless="${#lists.isEmpty(recommendedTodos)}">
-        <li th:each="todo : ${recommendedTodos}">
-            <a th:href="@{/todos/{id}(id=${todo.id})}"
-               th:text="${todo.title}">제목</a>
-
-            <span th:text="${todo.priority.label}"></span>
-
-            <span th:if="${todo.repeating}">반복 일정</span>
-            <span th:text="${todo.getNextDueDate(today)}"></span>
-            <span th:text="${todo.getDueCategory(today)?.label}"></span>
-
-            <form th:action="@{/todos/today/{id}/toggle(id=${todo.id})}"
-                  method="post">
-                <button type="submit">완료</button>
-            </form>
-        </li>
-    </ul>
-
-    <div th:unless="${#lists.isEmpty(completedTodos)}">
-        <h2>오늘 완료한 일정</h2>
-
-        <ul>
-            <li th:each="todo : ${completedTodos}">
-                <del>
-                    <a th:href="@{/todos/{id}(id=${todo.id})}"
-                       th:text="${todo.title}">제목</a>
-                </del>
-
-                <form th:action="@{/todos/today/{id}/toggle(id=${todo.id})}"
-                      method="post">
-                    <button type="submit">되돌리기</button>
-                </form>
-            </li>
-        </ul>
-    </div>
-
-    <dialog id="neglectAlertDialog" th:if="${!#lists.isEmpty(neglectAlerts)}">
-        <h2>오래 손대지 않은 할 일이 있어요</h2>
-
-        <ul>
-            <li th:each="alert : ${neglectAlerts}">
-                <strong th:text="${alert.title}"></strong>
-                <span th:text="${alert.day}"></span>일째 그대로예요.
-                <span th:if="${alert.day == 14}">내일부터 잠든 일정으로 옮겨져요.</span>
-
-                <div th:if="${alert.decisionDay}">
-                    계속 이어갈까요?
-                    <button type="button" onclick="removeAlert(this)">이어가기</button>
-                    <button type="button"
-                            th:data-url="@{/todos/{id}/delete(id=${alert.id})}"
-                            onclick="stopTodo(this)">그만두기</button>
+            <div class="empty-state"
+                 th:if="${#lists.isEmpty(recommendedTodos)}">
+                <div th:if="${#lists.isEmpty(completedTodos)}">
+                    <p>오늘 추천할 일정이 없어요.</p>
+                    <p>새로운 일정을 등록하거나 전체 일정을 확인해 보세요.</p>
                 </div>
-            </li>
-        </ul>
 
-        <form method="dialog">
-            <button type="submit">닫기</button>
-        </form>
-    </dialog>
+                <div th:unless="${#lists.isEmpty(completedTodos)}">
+                    <p>오늘 남은 추천 일정이 없어요.</p>
+                    <p>수고하셨어요. 오늘도 한 걸음 나아갔네요.</p>
+                </div>
+            </div>
 
-    <script>
-        const neglectAlertDialog = document.getElementById('neglectAlertDialog');
-        let hasDeletedTodo = false;
+            <ul class="task-list"
+                th:unless="${#lists.isEmpty(recommendedTodos)}">
+                <li class="task-item"
+                    th:each="todo : ${recommendedTodos}"
+                    th:with="due=${todo.getDueCategory(today)}">
 
-        // 알림 항목 제거 → 남은 알림이 없으면 팝업 자동 닫기
-        function removeAlert(button) {
-            button.closest('li').remove();
-            if (neglectAlertDialog.querySelectorAll('li').length === 0) {
-                neglectAlertDialog.close();
+                    <form th:action="@{/todos/today/{id}/toggle(id=${todo.id})}"
+                          method="post">
+                        <button type="submit"
+                                class="task-check"
+                                title="완료"
+                                aria-label="완료"></button>
+                    </form>
+
+                    <div class="task-content">
+                        <a class="task-title"
+                           th:href="@{/todos/{id}(id=${todo.id})}"
+                           th:text="${todo.title}">제목</a>
+
+                        <div class="task-meta">
+                            <span class="badge"
+                                  th:classappend="${'priority-' + #strings.toLowerCase(todo.priority.name())}"
+                                  th:text="${todo.priority.label}"></span>
+
+                            <span class="badge badge-repeat"
+                                  th:if="${todo.repeating}">반복 일정</span>
+
+                            <span th:text="${todo.getNextDueDate(today)}"></span>
+
+                            <span class="badge"
+                                  th:if="${due != null}"
+                                  th:classappend="${'due-' + #strings.replace(#strings.toLowerCase(due.name()), '_', '-')}"
+                                  th:text="${due.label}"></span>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="task-section"
+             th:unless="${#lists.isEmpty(completedTodos)}">
+            <h2 class="section-title">오늘 완료한 일정</h2>
+
+            <ul class="task-list">
+                <li class="task-item is-completed"
+                    th:each="todo : ${completedTodos}">
+
+                    <form th:action="@{/todos/today/{id}/toggle(id=${todo.id})}"
+                          method="post">
+                        <button type="submit"
+                                class="task-check is-checked"
+                                title="되돌리기"
+                                aria-label="되돌리기">✓</button>
+                    </form>
+
+                    <div class="task-content">
+                        <a class="task-title"
+                           th:href="@{/todos/{id}(id=${todo.id})}"
+                           th:text="${todo.title}">제목</a>
+                    </div>
+                </li>
+            </ul>
+        </div>
+
+        <dialog id="neglectAlertDialog"
+                class="alert-dialog"
+                aria-labelledby="neglectAlertTitle"
+                th:if="${!#lists.isEmpty(neglectAlerts)}">
+
+            <div class="alert-header">
+                <h2 id="neglectAlertTitle" class="alert-title">
+                    오래 손대지 않은 할 일이 있어요
+                </h2>
+            </div>
+
+            <ul class="alert-list">
+                <li class="alert-item"
+                    th:each="alert : ${neglectAlerts}">
+
+                    <strong class="alert-item-title"
+                            th:text="${alert.title}"></strong>
+
+                    <p class="alert-item-message">
+                        <span th:text="${alert.day}"></span>일째 그대로예요.
+                    </p>
+
+                    <p class="alert-item-message"
+                       th:if="${alert.day == 14}">
+                        내일부터 잠든 일정으로 옮겨져요.
+                    </p>
+
+                    <div th:if="${alert.decisionDay}">
+                        <p class="alert-item-message">계속 이어갈까요?</p>
+
+                        <div class="alert-actions">
+                            <button type="button"
+                                    class="btn btn-primary"
+                                    onclick="removeAlert(this)">이어가기</button>
+
+                            <button type="button"
+                                    class="btn btn-danger"
+                                    th:data-url="@{/todos/{id}/delete(id=${alert.id})}"
+                                    onclick="stopTodo(this)">그만두기</button>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+
+            <form class="alert-footer" method="dialog">
+                <button type="submit"
+                        class="btn btn-secondary">닫기</button>
+            </form>
+        </dialog>
+
+        <script>
+            const neglectAlertDialog = document.getElementById('neglectAlertDialog');
+            let hasDeletedTodo = false;
+
+            // 알림 항목 제거 → 남은 알림이 없으면 팝업 자동 닫기
+            function removeAlert(button) {
+                button.closest('li').remove();
+                if (neglectAlertDialog.querySelectorAll('li').length === 0) {
+                    neglectAlertDialog.close();
+                }
             }
-        }
 
-        // 그만두기: 페이지 새로고침 없이 삭제 → 다른 알림은 팝업에 그대로 남음
-        function stopTodo(button) {
-            if (!confirm('삭제하시겠습니까?')) {
-                return;
+            // 그만두기: 페이지 새로고침 없이 삭제 → 다른 알림은 팝업에 그대로 남음
+            function stopTodo(button) {
+                if (!confirm('삭제하시겠습니까?')) {
+                    return;
+                }
+
+                fetch(button.dataset.url, { method: 'POST' })
+                    .then(response => {
+                        if (response.ok) {
+                            hasDeletedTodo = true;
+                            removeAlert(button);
+                        } else {
+                            alert('삭제하지 못했어요. 다시 시도해 주세요.');
+                        }
+                    });
             }
 
-            fetch(button.dataset.url, { method: 'POST' })
-                .then(response => {
-                    if (response.ok) {
-                        hasDeletedTodo = true;
-                        removeAlert(button);
-                    } else {
-                        alert('삭제하지 못했어요. 다시 시도해 주세요.');
+            if (neglectAlertDialog) {
+                // 팝업을 닫을 때 삭제한 할 일이 있으면 새로고침해서 목록에서도 지움
+                neglectAlertDialog.addEventListener('close', () => {
+                    if (hasDeletedTodo) {
+                        location.reload();
                     }
                 });
-        }
-
-        if (neglectAlertDialog) {
-            // 팝업을 닫을 때 삭제한 할 일이 있으면 새로고침해서 목록에서도 지움
-            neglectAlertDialog.addEventListener('close', () => {
-                if (hasDeletedTodo) {
-                    location.reload();
-                }
-            });
-            neglectAlertDialog.showModal();
-        }
-    </script>
+                neglectAlertDialog.showModal();
+            }
+        </script>
+    </section>
 </body>
 </html>
