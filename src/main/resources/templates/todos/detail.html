@@ -1,34 +1,101 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>할 일 상세 조회</title>
-</head>
+<html lang="ko"
+      xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout('할 일 상세 조회', 'all', ~{::#detail-content})}">
 <body>
-    <h1>할 일 상세 조회</h1>
+    <section id="detail-content"
+             th:with="done=${todo.repeating ? todo.isCompletedOn(today) : todo.completed},
+                      st=(${done} ? 'completed'
+                          : (${todo.isSleeping(today)} ? 'sleeping'
+                          : (${todo.repeating and todo.getNextDueDate(today) == null} ? 'ended' : 'active')))">
 
-    <p>번호: <span th:text="${todo.id}"></span></p>
-    <p>제목: <span th:text="${todo.title}"></span></p>
-    <p>내용: <span th:text="${todo.content}"></span></p>
-    <p>중요도: <span th:text="${todo.priority.label}"></span></p>
-    <p>일정 유형:
-        <span th:text="${todo.isRepeating()} ? '반복 일정' : '일회성 일정'"></span>
-    </p>
+        <header class="page-header">
+            <h1 class="page-title">할 일 상세 조회</h1>
+        </header>
 
-    <div th:if="${!todo.isRepeating()}">
-        <p>마감일: <span th:text="${todo.dueDate}"></span></p>
-    </div>
+        <div class="card">
+            <h2 class="card-title"
+                th:text="${todo.title}">제목</h2>
 
-    <div th:if="${todo.isRepeating()}">
-        <p>반복 요일: <span th:text="${todo.repeatDaysLabel}"></span></p>
-        <p>반복 종료일:
-            <span th:text="${todo.repeatEndDate != null} ? ${todo.repeatEndDate} : '계속 반복'"></span>
-        </p>
-    </div>
-    <p>상태: <span th:text="${todo.repeating ? todo.isCompletedOn(today) : todo.completed} ? '완료' : '진행 중'"></span></p>
-    <p>등록일: <span th:text="${todo.createdAt}"></span></p>
-    <p>수정일: <span th:text="${todo.updatedAt}"></span></p>
-    <a th:href="@{/todos/{id}/edit(id=${todo.id})}">수정하기</a>
-    <a th:href="@{/todos}">목록으로 돌아가기</a>
+            <div class="task-meta">
+                <span class="badge"
+                      th:classappend="${'priority-' + #strings.toLowerCase(todo.priority.name())}"
+                      th:text="${todo.priority.label}"></span>
+
+                <span class="badge"
+                      th:classappend="${'status-' + st}"
+                      th:text="${st == 'completed'} ? '완료'
+                             : (${st == 'sleeping'} ? '잠든 일정'
+                             : (${st == 'ended'} ? '반복 종료' : '진행 중'))">
+                </span>
+            </div>
+
+            <hr class="card-divider">
+
+            <div class="form-group">
+                <p class="form-label">내용</p>
+                <p style="white-space: pre-line;"
+                   th:text="${#strings.isEmpty(todo.content) ? '등록된 내용이 없습니다.' : todo.content}"></p>
+            </div>
+
+            <hr class="card-divider">
+
+            <div class="form-group">
+                <p class="form-label">일정 유형</p>
+
+                <span th:unless="${todo.repeating}">일회성 일정</span>
+
+                <span class="badge badge-repeat"
+                      th:if="${todo.repeating}">반복 일정</span>
+            </div>
+
+            <div class="form-group"
+                 th:unless="${todo.repeating}">
+                <p class="form-label">마감일</p>
+                <p th:text="${todo.dueDate}"></p>
+            </div>
+
+            <div th:if="${todo.repeating}">
+                <div class="form-group">
+                    <p class="form-label">반복 요일</p>
+                    <p th:text="${todo.repeatDaysLabel}"></p>
+                </div>
+
+                <div class="form-group">
+                    <p class="form-label">반복 종료일</p>
+                    <p th:text="${todo.repeatEndDate != null} ? ${todo.repeatEndDate} : '계속 반복'"></p>
+                </div>
+            </div>
+
+            <hr class="card-divider">
+
+            <div class="form-group">
+                <p class="form-label">등록일</p>
+                <p th:text="${#temporals.format(todo.createdAt, 'yyyy-MM-dd HH:mm')}"></p>
+            </div>
+
+            <div class="form-group">
+                <p class="form-label">수정일</p>
+                <p th:text="${#temporals.format(todo.updatedAt, 'yyyy-MM-dd HH:mm')}"></p>
+            </div>
+
+            <hr class="card-divider">
+
+            <div class="button-group">
+                <a class="btn btn-secondary"
+                   th:href="@{/todos}">목록으로 돌아가기</a>
+
+                <a class="btn btn-primary"
+                   th:href="@{/todos/{id}/edit(id=${todo.id})}">수정하기</a>
+
+                <form th:action="@{/todos/{id}/delete(id=${todo.id})}"
+                      method="post">
+                    <button type="submit"
+                            class="btn btn-danger"
+                            onclick="return confirm('정말 삭제할까요?')">삭제</button>
+                </form>
+            </div>
+        </div>
+    </section>
 </body>
 </html>
