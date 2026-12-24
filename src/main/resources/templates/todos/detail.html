@@ -14,10 +14,6 @@
         </header>
 
         <div class="card">
-            <p class="page-date">
-                번호: <span th:text="${todo.id}"></span>
-            </p>
-
             <h2 class="card-title"
                 th:text="${todo.title}">제목</h2>
 
@@ -38,7 +34,8 @@
 
             <div class="form-group">
                 <p class="form-label">내용</p>
-                <p th:text="${#strings.isEmpty(todo.content) ? '등록된 내용이 없습니다.' : todo.content}"></p>
+                <p style="white-space: pre-line;"
+                   th:text="${#strings.isEmpty(todo.content) ? '등록된 내용이 없습니다.' : todo.content}"></p>
             </div>
 
             <hr class="card-divider">
@@ -90,6 +87,13 @@
 
                 <a class="btn btn-primary"
                    th:href="@{/todos/{id}/edit(id=${todo.id})}">수정하기</a>
+
+                <form th:action="@{/todos/{id}/delete(id=${todo.id})}"
+                      method="post">
+                    <button type="submit"
+                            class="btn btn-danger"
+                            onclick="return confirm('정말 삭제할까요?')">삭제</button>
+                </form>
             </div>
         </div>
     </section>
