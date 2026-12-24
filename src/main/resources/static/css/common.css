@@ -549,6 +549,16 @@ input[type="checkbox"] {
     margin: 0;
 }
 
+.todo-table .date-cell {
+    white-space: nowrap;
+}
+
+.badge-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
 .list-toolbar {
     display: flex;
     align-items: center;
