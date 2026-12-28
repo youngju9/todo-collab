@@ -12,6 +12,9 @@
               th:action="@{/todos/{id}/edit(id=${todoId})}"
               th:object="${todoUpdateRequest}"
               method="post">
+            <input type="hidden" name="returnTo" th:value="${returnTo}">
+            <input type="hidden" name="from" th:value="${from}">
+            <input type="hidden" name="status" th:value="${status}">
 
             <div class="form-group">
                 <label class="form-label" for="title">제목</label>
@@ -183,7 +186,8 @@
 
             <div class="button-group">
                 <a class="btn btn-secondary"
-                   th:href="@{/todos/{id}(id=${todoId})}">취소</a>
+                   th:href="${returnTo == 'list'} ? @{/todos(status=${status})}
+                            : @{/todos/{id}(id=${todoId}, from=${from}, status=${status})}">취소</a>
 
                 <button class="btn btn-primary"
                         type="submit">수정하기</button>

@@ -44,15 +44,26 @@ public class TodoController {
     }
 
     @GetMapping("/{id}")
-    public String showTodoDetail(@PathVariable("id") Long id, Model model) {
+    public String showTodoDetail(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "from", defaultValue = "list") String from,
+            @RequestParam(value = "status", defaultValue = "all") String status,
+            Model model) {
         Todo todo = todoService.getTodo(id);
         model.addAttribute("todo", todo);
         model.addAttribute("today", LocalDate.now());
+        model.addAttribute("from", from);
+        model.addAttribute("status", status);
         return "todos/detail";
     }
 
     @GetMapping("/{id}/edit")
-    public String showEditForm(@PathVariable("id") Long id, Model model) {
+    public String showEditForm(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "returnTo", defaultValue = "detail") String returnTo,
+            @RequestParam(value = "from", defaultValue = "list") String from,
+            @RequestParam(value = "status", defaultValue = "all") String status,
+            Model model) {
         Todo todo = todoService.getTodo(id);
 
         TodoUpdateRequest request = new TodoUpdateRequest();
@@ -66,6 +77,9 @@ public class TodoController {
 
         model.addAttribute("todoId", id);
         model.addAttribute("todoUpdateRequest", request);
+        model.addAttribute("returnTo", returnTo);
+        model.addAttribute("from", from);
+        model.addAttribute("status", status);
 
         return "todos/edit";
     }
@@ -115,14 +129,28 @@ public class TodoController {
             @PathVariable("id") Long id,
             @Valid @ModelAttribute("todoUpdateRequest") TodoUpdateRequest request,
             BindingResult bindingResult,
-            Model model) {
+            @RequestParam(value = "returnTo", defaultValue = "detail") String returnTo,
+            @RequestParam(value = "from", defaultValue = "list") String from,
+            @RequestParam(value = "status", defaultValue = "all") String status,
+            Model model,
+            RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("todoId", id);
+            model.addAttribute("returnTo", returnTo);
+            model.addAttribute("from", from);
+            model.addAttribute("status", status);
             return "todos/edit";
         }
 
         todoService.updateTodo(id, request);
+        redirectAttributes.addAttribute("status", status);
+
+        if (returnTo.equals("list")) {
+            return "redirect:/todos";
+        }
+
+        redirectAttributes.addAttribute("from", from);
         return "redirect:/todos/" + id;
     }
 
