@@ -85,8 +85,15 @@ public class TodoController {
     }
 
     @GetMapping("/new")
-    public String showCreateForm(Model model) {
+    public String showCreateForm(
+            @RequestParam(value = "from", defaultValue = "list") String from,
+            @RequestParam(value = "status", defaultValue = "all") String status,
+            Model model) {
+
         model.addAttribute("todoCreateRequest", new TodoCreateRequest());
+        model.addAttribute("from", from);
+        model.addAttribute("status", status);
+
         return "todos/new";
     }
 
@@ -113,15 +120,26 @@ public class TodoController {
     @PostMapping
     public String createTodo(
             @Valid @ModelAttribute("todoCreateRequest") TodoCreateRequest request,
-            BindingResult bindingResult) {
+            BindingResult bindingResult,
+            @RequestParam(value = "from", defaultValue = "list") String from,
+            @RequestParam(value = "status", defaultValue = "all") String status,
+            Model model,
+            RedirectAttributes redirectAttributes) {
 
         if (bindingResult.hasErrors()) {
+            model.addAttribute("from", from);
+            model.addAttribute("status", status);
             return "todos/new";
         }
 
         todoService.createTodo(request);
+
+        if (from.equals("today")) {
+            return "redirect:/todos/today";
+        }
+
+        redirectAttributes.addAttribute("status", "all");
         return "redirect:/todos";
-        
     }
 
     @PostMapping("/{id}/edit")
