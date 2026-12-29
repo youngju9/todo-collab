@@ -90,6 +90,8 @@
 
                 <form th:action="@{/todos/{id}/delete(id=${todo.id})}"
                       method="post">
+                    <input type="hidden" name="from" th:value="${from}">
+                    <input type="hidden" name="status" th:value="${status}">
                     <button type="submit"
                             class="btn btn-danger"
                             onclick="return confirm('정말 삭제할까요?')">삭제</button>

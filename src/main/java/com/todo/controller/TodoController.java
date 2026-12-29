@@ -157,9 +157,15 @@ public class TodoController {
     @PostMapping("/{id}/delete")
     public String deleteTodo(
             @PathVariable("id") Long id,
+            @RequestParam(value = "from", defaultValue = "list") String from,
             @RequestParam(value = "status", defaultValue = "all") String status,
             RedirectAttributes redirectAttributes) {
         todoService.deleteTodo(id);
+
+        if (from.equals("today")) {
+            return "redirect:/todos/today";
+        }
+
         redirectAttributes.addAttribute("status", status);
         return "redirect:/todos";
     }
