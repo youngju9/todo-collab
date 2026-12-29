@@ -83,10 +83,10 @@
 
             <div class="button-group">
                 <a class="btn btn-secondary"
-                   th:href="@{/todos}">목록으로 돌아가기</a>
+                   th:href="${from == 'today'} ? @{/todos/today} : @{/todos(status=${status})}">목록으로 돌아가기</a>
 
                 <a class="btn btn-primary"
-                   th:href="@{/todos/{id}/edit(id=${todo.id})}">수정하기</a>
+                   th:href="@{/todos/{id}/edit(id=${todo.id}, returnTo='detail', from=${from}, status=${status})}">수정하기</a>
 
                 <form th:action="@{/todos/{id}/delete(id=${todo.id})}"
                       method="post">

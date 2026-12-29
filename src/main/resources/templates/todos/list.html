@@ -56,7 +56,7 @@
                         </td>
                         <td>
                             <a class="task-title"
-                               th:href="@{/todos/{id}(id=${todo.id})}"
+                               th:href="@{/todos/{id}(id=${todo.id}, status=${status})}"
                                th:text="${todo.title}">제목</a>
                         </td>
                         <td class="date-cell" th:text="${todo.getNextDueDate(today)}">2026-11-30</td>
@@ -82,7 +82,7 @@
                         <td>
                             <div class="table-actions">
                                 <a class="btn btn-secondary"
-                                   th:href="@{/todos/{id}/edit(id=${todo.id})}">수정</a>
+                                   th:href="@{/todos/{id}/edit(id=${todo.id}, returnTo='list', status=${status})}">수정</a>
                                 <form th:action="@{/todos/{id}/delete(id=${todo.id})}" method="post">
                                     <input type="hidden" name="status" th:value="${status}">
                                     <button type="submit" class="btn btn-danger"

@@ -50,7 +50,7 @@
 
                     <div class="task-content">
                         <a class="task-title"
-                           th:href="@{/todos/{id}(id=${todo.id})}"
+                           th:href="@{/todos/{id}(id=${todo.id}, from='today')}"
                            th:text="${todo.title}">제목</a>
 
                         <div class="task-meta">
@@ -91,7 +91,7 @@
 
                     <div class="task-content">
                         <a class="task-title"
-                           th:href="@{/todos/{id}(id=${todo.id})}"
+                           th:href="@{/todos/{id}(id=${todo.id}, from='today')}"
                            th:text="${todo.title}">제목</a>
                     </div>
                 </li>
