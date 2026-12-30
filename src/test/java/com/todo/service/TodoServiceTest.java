@@ -492,7 +492,7 @@ class TodoServiceTest {
     }
 
     @Test
-    void getNeglectAlerts_방치알림조회시알림일수저장() throws InterruptedException {
+    void getNeglectAlerts_방치알림조회시알림일수저장안함() throws InterruptedException {
         // given: 방치 알림 대상인 일회성 할 일 등록 후 DB에 저장된 수정일 확인
         todoService.createTodo(createRequest("방치된 일정"));
         entityManager.flush();
@@ -510,19 +510,19 @@ class TodoServiceTest {
         entityManager.flush();
         entityManager.clear();
 
-        // then: 7일째 결정 알림 1개 + 알림 일수 저장 + 수정일 유지
+        // then: 7일째 결정 알림 1개 + 알림 일수 저장 안 함 + 수정일 유지
         assertThat(alerts).hasSize(1);
         assertThat(alerts.get(0).getId()).isEqualTo(id);
         assertThat(alerts.get(0).getDay()).isEqualTo(7);
         assertThat(alerts.get(0).isDecisionDay()).isTrue();
 
         Todo notifiedTodo = todoService.getTodo(id);
-        assertThat(notifiedTodo.getNotifiedDay()).isEqualTo(7);
+        assertThat(notifiedTodo.getNotifiedDay()).isNull();
         assertThat(notifiedTodo.getUpdatedAt()).isEqualTo(updatedAt);
     }
 
     @Test
-    void getNeglectAlerts_같은알림은한번만조회() {
+    void getNeglectAlerts_저장한알림은다시조회되지않음() {
         // given: 방치 알림 대상인 일회성 할 일 등록
         todoService.createTodo(createRequest("방치된 일정"));
         LocalDate sevenDaysLater = LocalDate.now().plusDays(7);
@@ -530,14 +530,18 @@ class TodoServiceTest {
         entityManager.flush();
         entityManager.clear();
 
-        // when: 같은 날 두 번 조회
+        // when: 저장 없이 두 번 조회한 뒤, 알림 일수를 저장하고 다시 조회
         List<NeglectAlert> firstAlerts = todoService.getNeglectAlerts(sevenDaysLater);
         List<NeglectAlert> secondAlerts = todoService.getNeglectAlerts(sevenDaysLater);
 
-        // then: 첫 번째에는 7일째 알림 1개, 두 번째에는 알림 없음 (새로고침해도 다시 안 뜸)
+        todoService.updateNotifiedDay(firstAlerts.get(0).getId(), firstAlerts.get(0).getDay());
+        List<NeglectAlert> alertsAfterSave = todoService.getNeglectAlerts(sevenDaysLater);
+
+        // then: 저장 전에는 계속 조회되고, 저장한 뒤에는 조회되지 않음
         assertThat(firstAlerts).hasSize(1);
         assertThat(firstAlerts.get(0).getDay()).isEqualTo(7);
-        assertThat(secondAlerts).isEmpty();
+        assertThat(secondAlerts).hasSize(1);
+        assertThat(alertsAfterSave).isEmpty();
     }
 
     @Test
