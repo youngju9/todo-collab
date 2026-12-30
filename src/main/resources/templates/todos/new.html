@@ -13,6 +13,9 @@
               th:object="${todoCreateRequest}"
               method="post">
 
+            <input type="hidden" name="from" th:value="${from}">
+            <input type="hidden" name="status" th:value="${status}">
+
             <div class="form-group">
                 <label class="form-label" for="title">제목</label>
 
@@ -183,7 +186,7 @@
 
             <div class="button-group">
                 <a class="btn btn-secondary"
-                   th:href="@{/todos}">취소</a>
+                   th:href="${from == 'today'} ? @{/todos/today} : @{/todos(status=${status})}">취소</a>
 
                 <button class="btn btn-primary"
                         type="submit">등록하기</button>
