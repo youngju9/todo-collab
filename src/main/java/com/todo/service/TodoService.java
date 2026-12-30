@@ -106,8 +106,7 @@ public class TodoService {
         todoRepository.updateNotifiedDay(id, notifiedDay);
     }
 
-    // 오늘 보여줄 방치 알림 목록 (보여준 알림 일수는 바로 저장)
-    @Transactional
+    // 오늘 보여줄 방치 알림 목록 (조회만 하고, 저장은 화면에 표시된 뒤 따로 요청)
     public List<NeglectAlert> getNeglectAlerts(LocalDate today) {
         List<NeglectAlert> alerts = new ArrayList<>();
 
@@ -116,7 +115,6 @@ public class TodoService {
 
             if (alertDay != null) {
                 alerts.add(new NeglectAlert(todo.getId(), todo.getTitle(), alertDay));
-                todoRepository.updateNotifiedDay(todo.getId(), alertDay);
             }
         }
 

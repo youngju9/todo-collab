@@ -111,7 +111,8 @@
 
             <ul class="alert-list">
                 <li class="alert-item"
-                    th:each="alert : ${neglectAlerts}">
+                    th:each="alert : ${neglectAlerts}"
+                    th:data-notified-url="@{/todos/{id}/notified(id=${alert.id}, day=${alert.day})}">
 
                     <strong class="alert-item-title"
                             th:text="${alert.title}"></strong>
@@ -177,6 +178,19 @@
                     });
             }
 
+            // 화면이 실제로 보일 때 한 번만 알림 일수 저장 (브라우저가 미리 불러온 상태면 저장 안 함)
+            let isNeglectAlertSaved = false;
+            function saveNeglectAlerts() {
+                if (isNeglectAlertSaved || document.prerendering || document.visibilityState !== 'visible') {
+                    return;
+                }
+
+                isNeglectAlertSaved = true;
+                neglectAlertDialog.querySelectorAll('.alert-item').forEach(item => {
+                    fetch(item.dataset.notifiedUrl, { method: 'POST', keepalive: true });
+                });
+            }
+
             if (neglectAlertDialog) {
                 // 팝업을 닫을 때 삭제한 할 일이 있으면 새로고침해서 목록에서도 지움
                 neglectAlertDialog.addEventListener('close', () => {
@@ -185,6 +199,11 @@
                     }
                 });
                 neglectAlertDialog.showModal();
+
+                // 지금 보이는 화면이면 바로 저장, 아니면 화면이 보일 때 저장
+                saveNeglectAlerts();
+                document.addEventListener('prerenderingchange', saveNeglectAlerts);
+                document.addEventListener('visibilitychange', saveNeglectAlerts);
             }
         </script>
     </section>

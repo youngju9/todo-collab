@@ -5,6 +5,7 @@ import com.todo.service.TodoService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
@@ -109,6 +110,15 @@ public class TodoController {
         model.addAttribute("today", today);
 
         return "todos/today";
+    }
+
+    // 화면에 표시된 방치 알림 일수 저장
+    @PostMapping("/{id}/notified")
+    public ResponseEntity<Void> saveNotifiedDay(
+            @PathVariable("id") Long id,
+            @RequestParam("day") Integer day) {
+        todoService.updateNotifiedDay(id, day);
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/today/{id}/toggle")
