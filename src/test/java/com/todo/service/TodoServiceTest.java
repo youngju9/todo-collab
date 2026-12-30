@@ -545,6 +545,53 @@ class TodoServiceTest {
     }
 
     @Test
+    void saveShownNeglectAlert_알림일수가일치하면저장() {
+        // given: 방치 알림 대상인 일회성 할 일 등록
+        todoService.createTodo(createRequest("방치된 일정"));
+        Long id = todoRepository.findAll().get(0).getId();
+
+        // when: 7일째에 7일째 알림 저장 요청
+        todoService.saveShownNeglectAlert(id, 7, LocalDate.now().plusDays(7));
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(todoService.getTodo(id).getNotifiedDay()).isEqualTo(7);
+    }
+
+    @Test
+    void saveShownNeglectAlert_알림일수가다르면저장안함() {
+        // given: 방치 알림 대상인 일회성 할 일 등록
+        todoService.createTodo(createRequest("방치된 일정"));
+        Long id = todoRepository.findAll().get(0).getId();
+
+        // when: 7일째에 5일째 알림 저장 요청 / 방금 수정된 상태(0일째)에서 7일째 알림 저장 요청
+        todoService.saveShownNeglectAlert(id, 5, LocalDate.now().plusDays(7));
+        todoService.saveShownNeglectAlert(id, 7, LocalDate.now());
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(todoService.getTodo(id).getNotifiedDay()).isNull();
+    }
+
+    @Test
+    void saveShownNeglectAlert_완료한일정은저장안함() {
+        // given: 완료한 일회성 할 일
+        todoService.createTodo(createRequest("완료한 일정"));
+        Long id = todoRepository.findAll().get(0).getId();
+        todoService.toggleTodo(id, LocalDate.now());
+
+        // when: 7일째 알림 저장 요청
+        todoService.saveShownNeglectAlert(id, 7, LocalDate.now().plusDays(7));
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(todoService.getTodo(id).getNotifiedDay()).isNull();
+    }
+
+    @Test
     void createTodo_기본중요도는보통이다() {
         // given & when
         todoService.createTodo(createRequest("기본 중요도 일정"));
