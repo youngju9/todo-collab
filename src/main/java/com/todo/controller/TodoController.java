@@ -117,7 +117,7 @@ public class TodoController {
     public ResponseEntity<Void> saveNotifiedDay(
             @PathVariable("id") Long id,
             @RequestParam("day") Integer day) {
-        todoService.updateNotifiedDay(id, day);
+        todoService.saveShownNeglectAlert(id, day, LocalDate.now());
         return ResponseEntity.noContent().build();
     }
 
