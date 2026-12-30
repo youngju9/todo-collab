@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko"
       xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: layout('할 일 수정', 'all', ~{::#edit-content})}">
+      th:replace="~{fragments/layout :: layout('할 일 수정', ${from == 'today' ? 'today' : 'all'}, ~{::#edit-content})}">
 <body>
     <section id="edit-content" class="form-container">
         <header class="page-header">
